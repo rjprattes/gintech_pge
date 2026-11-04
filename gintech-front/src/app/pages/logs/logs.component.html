@@ -1,0 +1,56 @@
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-gray-800">Logs de Auditoria</h1>
+  <p class="text-gray-600 text-sm mt-1">Histórico completo de registos, edições e baixas de equipamentos.</p>
+</div>
+
+<div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+  <table class="min-w-full divide-y divide-gray-200">
+    <thead class="bg-gray-50">
+      <tr>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data / Hora</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ação (Tipo)</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Equipamento</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Utilizador</th>
+      </tr>
+    </thead>
+    <tbody class="bg-white divide-y divide-gray-200">
+      <tbody class="bg-white divide-y divide-gray-200">
+      @for (log of logs; track log.id) {
+        <tr class="hover:bg-gray-50 transition-colors">
+          
+          <!-- Data da Ação -->
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+            {{ log.created_at | date:'dd/MM/yyyy HH:mm' }}
+          </td>
+          
+          <!-- Tipo de Movimentação (Ex: Baixa, Entrada) -->
+          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">
+            {{ log.tipo?.nome || 'Registro Padrão' }}
+          </td>
+          
+          <!-- Equipamentos Associados ao Lote -->
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+            @for (item of log.itens; track item.id) {
+              <div>
+                <span class="font-semibold">{{ item.equipamento?.numero_serie }}</span> 
+                <span class="text-gray-500 ml-1">- {{ item.equipamento?.nome }}</span>
+              </div>
+            }
+          </td>
+          
+          <!-- Usuário que realizou a ação -->
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+            {{ log.cadastrador?.nome || 'Sistema' }}
+          </td>
+          
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="px-6 py-8 text-center text-gray-500">
+            Nenhum registro de auditoria encontrado.
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

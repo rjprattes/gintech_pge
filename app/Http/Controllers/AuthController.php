@@ -31,10 +31,13 @@ class AuthController extends Controller
         // Gera o token de acesso da API usando o Sanctum
         $token = $funcionario->createToken('gintech_token')->plainTextToken;
 
-        return response()->json([
-            'message' => 'Autenticação realizada com sucesso',
-            'funcionario' => $funcionario,
-            'token' => $token
-        ], 200);
+       return response()->json([
+        'token' => $token,
+        'funcionario' => [
+            'id' => $funcionario->id,
+            'nome' => $funcionario->nome,
+            'nivel_acesso' => $funcionario->nivel_acesso // <-- O detalhe crucial
+        ]
+    ], 200);
     }
 }

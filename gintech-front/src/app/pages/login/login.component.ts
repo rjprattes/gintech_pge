@@ -23,7 +23,17 @@ export class LoginComponent {
     if (this.loginForm.valid) {
       this.authService.login(this.loginForm.value).subscribe({
         next: (res) => {
+          // 1. Guarda o token de acesso (para enviar nas próximas requisições da API)
+          if (res.token) {
+            localStorage.setItem('token', res.token);
+          }
           
+          // 2. Guarda os dados do funcionário (que agora incluirá o perfil_id numérico)
+          if (res.funcionario) {
+            localStorage.setItem('funcionario', JSON.stringify(res.funcionario));
+          }
+          
+          // 3. Redireciona para o painel
           this.router.navigate(['/painel']); 
         },
         error: (err) => {

@@ -35,7 +35,10 @@
               </td>
               <td class="p-4 text-center space-x-3">
                 <button (click)="abrirModal(item)" class="text-blue-600 hover:text-blue-800 font-medium">Editar</button>
-                <button (click)="excluir(item.id)" class="text-red-600 hover:text-red-800 font-medium">Excluir</button>
+                @if (nivelAcesso === 'admin') {
+                  <button (click)="excluir(item.id)" class="text-red-600">Excluir</button>
+                  <button class="nav-link">Logs de Auditoria</button>
+                }
               </td>
             </tr>
           } @empty {

@@ -83,6 +83,7 @@ class EquipamentoController extends Controller
     }
 
     // 3. ATUALIZAR UM EQUIPAMENTO
+    // 3. ATUALIZAR UM EQUIPAMENTO COM HISTÓRICO
     public function update(Request $request, $id)
     {
         $equipamento = Equipamento::find($id);
@@ -99,12 +100,49 @@ class EquipamentoController extends Controller
             'organizacao_id' => 'sometimes|required|exists:organizacoes,id'
         ]);
 
-        $equipamento->update($request->all());
+        DB::beginTransaction();
+        try {
+            // 1. Atualiza os dados do equipamento
+            $equipamento->update($request->all());
 
-        return response()->json([
-            'message' => 'Equipamento atualizado com sucesso!',
-            'equipamento' => $equipamento
-        ], 200);
+            // 2. Define o tipo de movimentação de forma inteligente baseada no status
+            $tipoMovimentacaoId = 1; // Padrão: 1 (Cadastro/Atualização)
+            
+            if ($request->status === 'Em Manutenção') {
+                $tipoMovimentacaoId = 2; // 2 = Envio para Manutenção
+            } elseif ($request->status === 'Inativo') {
+                $tipoMovimentacaoId = 3; // 3 = Baixa / Inativação
+            }
+
+            // 3. Cria o cabeçalho da Movimentação
+            $movimentacao = Movimentacao::create([
+                'tipo_movimentacao_id' => $tipoMovimentacaoId,
+                'cadastrador_id' => 1, // Fixo por agora
+                'solicitante_id' => 1, // Fixo por agora
+                'status' => 'Finalizado',
+                'data_disponibilizacao' => now()->toDateString(),
+                'hora_disponibilizacao' => now()->toTimeString(),
+            ]);
+
+            // 4. Associa o equipamento à movimentação
+            $movimentacao->itens()->create([
+                'equipamento_id' => $equipamento->id,
+            ]);
+
+            DB::commit();
+
+            return response()->json([
+                'message' => 'Equipamento atualizado e histórico registrado com sucesso!',
+                'equipamento' => $equipamento
+            ], 200);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'message' => 'Erro ao atualizar o equipamento e registrar o histórico.',
+                'erro' => $e->getMessage()
+            ], 500);
+        }
     }
 
     // 4. APAGAR UM EQUIPAMENTO

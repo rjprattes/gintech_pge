@@ -23,8 +23,17 @@ export class EquipamentosComponent implements OnInit {
   itensPorPagina = 15;
   totalPaginas = 1;
   opcoesPorPagina = [15, 20, 50, 100];
+  perfilId: number = 2;
+  nivelAcesso: string = '';
 
-  ngOnInit() { this.carregarDados(); }
+  ngOnInit() {
+    // Busca os dados do utilizador logado no LocalStorage
+    const funcionario = JSON.parse(localStorage.getItem('funcionario') || '{}');
+    this.perfilId = funcionario.perfil_id || 2;
+    this.nivelAcesso = funcionario.nivel_acesso || 'operador'; 
+    
+    this.carregarDados();
+  }
 
   carregarDados() {
     this.equipamentoService.listar(this.paginaAtual, this.itensPorPagina).subscribe({

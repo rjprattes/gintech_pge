@@ -4,6 +4,8 @@ import { PainelComponent } from './pages/painel/painel.component';
 import { EquipamentosComponent } from './pages/equipamentos/equipamentos';
 import { LayoutComponent } from './components/layout/layout.component';
 import { authGuard } from './guards/auth.guard';
+import { adminGuard } from './guards/admin-guard';
+import { LogsComponent } from './pages/logs/logs.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -16,7 +18,8 @@ export const routes: Routes = [
     children: [
       { path: 'painel', component: PainelComponent },
       { path: 'equipamentos', component: EquipamentosComponent },
-      { path: '', redirectTo: 'painel', pathMatch: 'full' }
+      { path: '', redirectTo: 'painel', pathMatch: 'full' },
+      { path: 'logs', component: LogsComponent, canActivate: [adminGuard] }
     ]
   },
   
