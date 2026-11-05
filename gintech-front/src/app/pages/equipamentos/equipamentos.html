@@ -3,10 +3,50 @@
     <h1 class="text-2xl font-bold text-gray-800">Gestão de Equipamentos</h1>
   </div>
 
-  <div class="flex gap-6 items-start">
-    
     <!-- Tabela (Esquerda) -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden flex-1 w-fit">
+    <div class="flex gap-6 items-start">
+    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-4 flex flex-wrap gap-4 items-end">
+      <!-- Barra de Filtros -->
+      <div class="bg-white px-4 py-3 rounded-lg shadow-sm border border-gray-200 mb-4 flex items-end w-full gap-2">
+        <div class="w-[33%]">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Nome / Modelo</label>
+          <input type="text" [(ngModel)]="filtros.nome" (keyup.enter)="aplicarFiltros()" placeholder="Buscar nome..." 
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="w-[17%]">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Nº Série</label>
+          <input type="text" [(ngModel)]="filtros.numero_serie" (keyup.enter)="aplicarFiltros()" placeholder="Buscar série..." 
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="w-[17%]">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
+          <input type="text" [(ngModel)]="filtros.tipo" (keyup.enter)="aplicarFiltros()" placeholder="Ex: Scanner" 
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="w-[17%]">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+          <select [(ngModel)]="filtros.status" (change)="aplicarFiltros()" 
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos</option>
+            <option value="Ativo">Ativo</option>
+            <option value="Em Manutenção">Em Manutenção</option>
+            <option value="Inativo">Inativo</option>
+            <option value="Transferido">Transferido</option>
+          </select>
+        </div>
+
+        <div class="w-[16%] flex gap-2">
+          <button (click)="aplicarFiltros()" class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors">
+            Filtrar
+          </button>
+          <button (click)="limparFiltros()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors">
+            Limpar
+          </button>
+        </div>
+      </div>
       <table class="w-full text-left border-collapse whitespace-nowrap">
         <thead>
           <tr class="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
@@ -29,15 +69,33 @@
                 <span class="px-2 py-1 rounded-full text-xs font-medium"
                       [class.bg-green-100]="item.status === 'Ativo'" [class.text-green-800]="item.status === 'Ativo'"
                       [class.bg-yellow-100]="item.status === 'Em Manutenção'" [class.text-yellow-800]="item.status === 'Em Manutenção'"
-                      [class.bg-red-100]="item.status === 'Inativo'" [class.text-red-800]="item.status === 'Inativo'">
+                      [class.bg-red-100]="item.status === 'Inativo'" [class.text-red-800]="item.status === 'Inativo'"
+                      [class.bg-blue-100]="item.status === 'Transferido'" [class.text-blue-800]="item.status === 'Transferido'">
                   {{ item.status }}
                 </span>
               </td>
-              <td class="p-4 text-center space-x-3">
-                <button (click)="abrirModal(item)" class="text-blue-600 hover:text-blue-800 font-medium">Editar</button>
+              <td class="p-4 text-center flex items-center justify-center gap-3">
+                <!-- Ícone Editar (Lápis azul) -->
+                <button (click)="abrirModal(item)" title="Editar Equipamento" class="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                  </svg>
+                </button>
+
                 @if (nivelAcesso === 'admin') {
-                  <button (click)="excluir(item.id)" class="text-red-600">Excluir</button>
-                  <button class="nav-link">Logs de Auditoria</button>
+                  <!-- Ícone Logs (Documento cinza) -->
+                  <button title="Ver Logs de Auditoria" class="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                    </svg>
+                  </button>
+
+                  <!-- Ícone Excluir (Lixo vermelho) -->
+                  <button (click)="excluir(item.id)" title="Excluir Equipamento" class="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                    </svg>
+                  </button>
                 }
               </td>
             </tr>
@@ -104,9 +162,14 @@
         <p class="text-3xl font-bold text-gray-800">{{ totalManutencao }}</p>
       </div>
 
+      <div class="bg-white rounded-lg shadow-sm border border-blue-200 p-5 border-l-4 border-l-blue-500">
+        <h3 class="text-sm font-medium text-blue-600 mb-1">Transferidos</h3>
+        <p class="text-3xl font-bold text-gray-800">{{ totalTransferidos }}</p>
+      </div>
+
       <div class="bg-white rounded-lg shadow-sm border border-red-200 p-5 border-l-4 border-l-red-500">
         <h3 class="text-sm font-medium text-red-600 mb-1">Inativos</h3>
-        <p class="text-3xl font-bold text-gray-800">{{ totalGeral - totalAtivos - totalManutencao }}</p>
+        <p class="text-3xl font-bold text-gray-800">{{ totalGeral - totalAtivos - totalManutencao - totalTransferidos }}</p>
       </div>
     </div>
   </div>
@@ -139,6 +202,7 @@
             <select [(ngModel)]="equipamentoAtual.status" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
               <option value="Ativo">Ativo</option>
               <option value="Em Manutenção">Em Manutenção</option>
+              <option value="Transferido">Transferido</option>
               <option value="Inativo">Inativo</option>
             </select>
           </div>

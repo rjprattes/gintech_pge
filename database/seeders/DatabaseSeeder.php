@@ -70,5 +70,26 @@ class DatabaseSeeder extends Seeder
                 'updated_at' => now()
             ]
         );
+
+        // 6. Tipos de Movimentação (Sincronizados com os Status dos Equipamentos)
+        DB::table('tipos_movimentacao')->updateOrInsert(
+            ['id' => 1], 
+            ['nome' => 'Ativo', 'created_at' => now(), 'updated_at' => now()]
+        );
+        
+        DB::table('tipos_movimentacao')->updateOrInsert(
+            ['id' => 2], 
+            ['nome' => 'Manutenção', 'created_at' => now(), 'updated_at' => now()]
+        );
+        
+        DB::table('tipos_movimentacao')->updateOrInsert(
+            ['id' => 3], 
+            ['nome' => 'Inativo', 'created_at' => now(), 'updated_at' => now()]
+        );
+
+        DB::table('tipos_movimentacao')->updateOrInsert(
+            ['id' => 4], 
+            ['nome' => 'Transferido', 'created_at' => now(), 'updated_at' => now()]
+        );
     }
 }

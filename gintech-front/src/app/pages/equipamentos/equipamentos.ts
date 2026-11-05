@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms'; // Obrigatório para o formulário
+import { FormsModule } from '@angular/forms';
 import { EquipamentoService } from '../../services/equipamento.service';
 
 @Component({
@@ -15,6 +15,7 @@ export class EquipamentosComponent implements OnInit {
   equipamentos: any[] = [];
   totalAtivos = 0;
   totalManutencao = 0;
+  totalTransferidos = 0;
   totalGeral = 0;
 
   mostrarModal = false;
@@ -26,8 +27,15 @@ export class EquipamentosComponent implements OnInit {
   perfilId: number = 2;
   nivelAcesso: string = '';
 
+  // 1. Novo objeto para armazenar os filtros da tela
+  filtros = {
+    nome: '',
+    numero_serie: '',
+    tipo: '',
+    status: ''
+  };
+
   ngOnInit() {
-    // Busca os dados do utilizador logado no LocalStorage
     const funcionario = JSON.parse(localStorage.getItem('funcionario') || '{}');
     this.perfilId = funcionario.perfil_id || 2;
     this.nivelAcesso = funcionario.nivel_acesso || 'operador'; 
@@ -36,21 +44,32 @@ export class EquipamentosComponent implements OnInit {
   }
 
   carregarDados() {
-    this.equipamentoService.listar(this.paginaAtual, this.itensPorPagina).subscribe({
+    // 2. Agora enviamos os filtros junto com a paginação
+    this.equipamentoService.listar(this.paginaAtual, this.itensPorPagina, this.filtros).subscribe({
       next: (resposta) => {
         this.equipamentos = resposta.paginacao.data;
         this.paginaAtual = resposta.paginacao.current_page;
         this.totalPaginas = resposta.paginacao.last_page;
         
-        // Atualiza os totais reais vindos do banco de dados
         this.totalGeral = resposta.resumo.total;
         this.totalAtivos = resposta.resumo.ativos;
         this.totalManutencao = resposta.resumo.manutencao;
+        this.totalTransferidos = resposta.resumo.transferidos || 0;
       }
     });
   }
 
-  // Novo método para controlar os botões de Avançar/Recuar
+  // 3. Novos métodos para os botões de Filtrar e Limpar
+  aplicarFiltros() {
+    this.paginaAtual = 1; // Sempre volta para a página 1 ao pesquisar
+    this.carregarDados();
+  }
+
+  limparFiltros() {
+    this.filtros = { nome: '', numero_serie: '', tipo: '', status: '' };
+    this.aplicarFiltros();
+  }
+
   mudarPagina(novaPagina: number) {
     if (novaPagina >= 1 && novaPagina <= this.totalPaginas) {
       this.paginaAtual = novaPagina;
@@ -58,9 +77,8 @@ export class EquipamentosComponent implements OnInit {
     }
   }
 
-  // Novo método para quando o usuário alterar o Dropdown (15, 20, 50...)
   mudarLimite() {
-    this.paginaAtual = 1; // Volta para a primeira página sempre que mudar o limite
+    this.paginaAtual = 1;
     this.carregarDados();
   }
 

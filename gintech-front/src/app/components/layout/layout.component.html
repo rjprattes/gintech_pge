@@ -1,29 +1,44 @@
 <div class="flex h-screen bg-gray-100">
   <!-- Menu Lateral (Sidebar) -->
-  <aside class="w-64 bg-gray-800 text-white flex flex-col">
-    <div class="p-6 text-center border-b border-gray-700">
-      <h2 class="text-2xl font-bold">GINTech</h2>
-      <p class="text-xs text-gray-400 mt-1">Procuradoria Geral do Estado</p>
-    </div>
+  <aside 
+    [ngClass]="menuAberto ? 'w-64' : 'w-0'" 
+    class="bg-gray-800 text-white flex flex-col transition-all duration-300 ease-in-out overflow-hidden">
     
-    <nav class="flex-1 p-4 space-y-2">
-      <a routerLink="/painel" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
-        Dashboard
-      </a>
-      <a routerLink="/equipamentos" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
-        Equipamentos
-      </a>
-    </nav>
+    <!-- Container interno w-64 impedindo que os textos quebrem a linha durante a animação -->
+    <div class="w-64 flex flex-col h-full">
+      <div class="p-6 text-center border-b border-gray-700">
+        <h2 class="text-2xl font-bold">GINTech</h2>
+        <p class="text-xs text-gray-400 mt-1">Procuradoria Geral do Estado</p>
+      </div>
+      
+      <nav class="flex-1 p-4 space-y-2">
+        <a routerLink="/painel" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
+          Dashboard
+        </a>
+        <a routerLink="/equipamentos" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
+          Equipamentos
+        </a>
+      </nav>
 
-    <div class="p-4 border-t border-gray-700">
-      <button (click)="sair()" class="w-full text-left px-4 py-2 text-red-400 hover:text-red-300 hover:bg-gray-700 rounded-md transition-colors">
-        Sair do Sistema
-      </button>
+      <div class="p-4 border-t border-gray-700">
+        <button (click)="sair()" class="w-full text-left px-4 py-2 text-red-400 hover:text-red-300 hover:bg-gray-700 rounded-md transition-colors">
+          Sair do Sistema
+        </button>
+      </div>
     </div>
   </aside>
 
   <!-- Área de Conteúdo Dinâmico -->
-  <main class="flex-1 overflow-y-auto p-8">
+  <main class="flex-1 overflow-y-auto p-8 flex flex-col">
+    
+    <!-- Botão de Ocultar/Mostrar Menu -->
+    <div class="mb-2">
+      <button (click)="alternarMenu()" title="Ocultar/Mostrar Menu" class="p-2 -ml-2 text-gray-600 hover:bg-gray-200 hover:text-gray-900 rounded-md transition-colors inline-flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+        </svg>
+      </button>
+    </div>
     <router-outlet></router-outlet>
   </main>
 </div>

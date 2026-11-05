@@ -13,16 +13,33 @@ class EquipamentoController extends Controller
     // 1. LISTAR EQUIPAMENTOS
     public function index(Request $request)
     {
-        // Pega o valor de 'per_page' enviado pelo Angular, ou usa 15 como padrão
-        $perPage = $request->query('per_page', 15); 
-        
-        // Pagina os resultados em vez de usar get()
-        $paginacao = Equipamento::with('organizacao')->paginate($perPage);
+        $perPage = $request->query('per_page', 15);
+    
+        // Inicia a query base
+        $query = Equipamento::with('organizacao');
+
+        // Aplica os filtros se eles vierem na requisição
+        if ($request->filled('nome')) {
+            $query->where('nome', 'like', '%' . $request->nome . '%');
+        }
+        if ($request->filled('numero_serie')) {
+            $query->where('numero_serie', 'like', '%' . $request->numero_serie . '%');
+        }
+        if ($request->filled('tipo')) {
+            $query->where('tipo', 'like', '%' . $request->tipo . '%');
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status); // Status é busca exata
+        }
+
+        // Executa a query com os filtros e a paginação
+        $paginacao = $query->paginate($perPage);
 
         // Calcula os totais globais para a Dashboard Lateral
         $totalGeral = Equipamento::count();
         $totalAtivos = Equipamento::where('status', 'Ativo')->count();
         $totalManutencao = Equipamento::where('status', 'Em Manutenção')->count();
+        $totalTransferidos = Equipamento::where('status', 'Transferido')->count();
 
         // Devolve tudo num único pacote JSON
         return response()->json([
@@ -30,7 +47,8 @@ class EquipamentoController extends Controller
             'resumo' => [
                 'total' => $totalGeral,
                 'ativos' => $totalAtivos,
-                'manutencao' => $totalManutencao
+                'manutencao' => $totalManutencao,
+                'transferidos' => $totalTransferidos
             ]
         ], 200);
     }
@@ -82,7 +100,6 @@ class EquipamentoController extends Controller
         }
     }
 
-    // 3. ATUALIZAR UM EQUIPAMENTO
     // 3. ATUALIZAR UM EQUIPAMENTO COM HISTÓRICO
     public function update(Request $request, $id)
     {
@@ -106,12 +123,14 @@ class EquipamentoController extends Controller
             $equipamento->update($request->all());
 
             // 2. Define o tipo de movimentação de forma inteligente baseada no status
-            $tipoMovimentacaoId = 1; // Padrão: 1 (Cadastro/Atualização)
+            $tipoMovimentacaoId = 1; // Padrão: 1 (Ativo / Entrada)
             
             if ($request->status === 'Em Manutenção') {
                 $tipoMovimentacaoId = 2; // 2 = Envio para Manutenção
             } elseif ($request->status === 'Inativo') {
-                $tipoMovimentacaoId = 3; // 3 = Baixa / Inativação
+                $tipoMovimentacaoId = 3; // 3 = Inativação
+            } elseif ($request->status === 'Transferido') {
+                $tipoMovimentacaoId = 4; // 4 = Transferência
             }
 
             // 3. Cria o cabeçalho da Movimentação
