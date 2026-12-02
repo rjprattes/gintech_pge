@@ -11,15 +11,21 @@ import { EquipamentoService } from '../../services/equipamento.service';
 })
 export class EquipamentosComponent implements OnInit {
   private equipamentoService = inject(EquipamentoService);
-  
+
   equipamentos: any[] = [];
   totalAtivos = 0;
   totalManutencao = 0;
   totalTransferidos = 0;
   totalGeral = 0;
 
+  // Modal de Criar / Editar
   mostrarModal = false;
   equipamentoAtual: any = {};
+
+  // Modal de Especificações Técnicas
+  mostrarModalDetalhes = false;
+  equipamentoDetalhes: any = null;
+
   paginaAtual = 1;
   itensPorPagina = 15;
   totalPaginas = 1;
@@ -27,10 +33,9 @@ export class EquipamentosComponent implements OnInit {
   perfilId: number = 2;
   nivelAcesso: string = '';
 
-  // 1. Novo objeto para armazenar os filtros da tela
   filtros = {
     nome: '',
-    numero_serie: '',
+    numero_patrimonio: '',
     tipo: '',
     status: ''
   };
@@ -38,19 +43,18 @@ export class EquipamentosComponent implements OnInit {
   ngOnInit() {
     const funcionario = JSON.parse(localStorage.getItem('funcionario') || '{}');
     this.perfilId = funcionario.perfil_id || 2;
-    this.nivelAcesso = funcionario.nivel_acesso || 'operador'; 
-    
+    this.nivelAcesso = funcionario.nivel_acesso || 'operador';
+
     this.carregarDados();
   }
 
   carregarDados() {
-    // 2. Agora enviamos os filtros junto com a paginação
     this.equipamentoService.listar(this.paginaAtual, this.itensPorPagina, this.filtros).subscribe({
       next: (resposta) => {
         this.equipamentos = resposta.paginacao.data;
         this.paginaAtual = resposta.paginacao.current_page;
         this.totalPaginas = resposta.paginacao.last_page;
-        
+
         this.totalGeral = resposta.resumo.total;
         this.totalAtivos = resposta.resumo.ativos;
         this.totalManutencao = resposta.resumo.manutencao;
@@ -59,14 +63,13 @@ export class EquipamentosComponent implements OnInit {
     });
   }
 
-  // 3. Novos métodos para os botões de Filtrar e Limpar
   aplicarFiltros() {
-    this.paginaAtual = 1; // Sempre volta para a página 1 ao pesquisar
+    this.paginaAtual = 1;
     this.carregarDados();
   }
 
   limparFiltros() {
-    this.filtros = { nome: '', numero_serie: '', tipo: '', status: '' };
+    this.filtros = { nome: '', numero_patrimonio: '', tipo: '', status: '' };
     this.aplicarFiltros();
   }
 
@@ -92,9 +95,19 @@ export class EquipamentosComponent implements OnInit {
     this.equipamentoAtual = {};
   }
 
+  abrirDetalhes(item: any) {
+    this.equipamentoDetalhes = item;
+    this.mostrarModalDetalhes = true;
+  }
+
+  fecharDetalhes() {
+    this.mostrarModalDetalhes = false;
+    this.equipamentoDetalhes = null;
+  }
+
   salvar() {
     this.equipamentoAtual.organizacao_id = 1;
-    const acao = this.equipamentoAtual.id 
+    const acao = this.equipamentoAtual.id
       ? this.equipamentoService.atualizar(this.equipamentoAtual.id, this.equipamentoAtual)
       : this.equipamentoService.criar(this.equipamentoAtual);
 

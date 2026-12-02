@@ -3,32 +3,34 @@
     <h1 class="text-2xl font-bold text-gray-800">Gestão de Equipamentos</h1>
   </div>
 
-    <!-- Tabela (Esquerda) -->
-    <div class="flex gap-6 items-start">
-    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-4 flex flex-wrap gap-4 items-end">
+  <div class="flex gap-6 items-start">
+
+    <!-- Container Principal: Filtros + Tabela (Esquerda) -->
+    <div class="flex-1 min-w-0">
+
       <!-- Barra de Filtros -->
       <div class="bg-white px-4 py-3 rounded-lg shadow-sm border border-gray-200 mb-4 flex items-end w-full gap-2">
         <div class="w-[33%]">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Nome / Modelo</label>
-          <input type="text" [(ngModel)]="filtros.nome" (keyup.enter)="aplicarFiltros()" placeholder="Buscar nome..." 
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Nome / Modelo ou Hostname</label>
+          <input type="text" [(ngModel)]="filtros.nome" (keyup.enter)="aplicarFiltros()" placeholder="Buscar nome ou máquina..."
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <div class="w-[17%]">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Nº Série</label>
-          <input type="text" [(ngModel)]="filtros.numero_serie" (keyup.enter)="aplicarFiltros()" placeholder="Buscar série..." 
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Nº Patrimônio</label>
+          <input type="text" [(ngModel)]="filtros.numero_patrimonio" (keyup.enter)="aplicarFiltros()" placeholder="Buscar patrimônio..."
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <div class="w-[17%]">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
-          <input type="text" [(ngModel)]="filtros.tipo" (keyup.enter)="aplicarFiltros()" placeholder="Ex: Scanner" 
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Tipo</label>
+          <input type="text" [(ngModel)]="filtros.tipo" (keyup.enter)="aplicarFiltros()" placeholder="Ex: Desktop, Notebook"
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
         <div class="w-[17%]">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-          <select [(ngModel)]="filtros.status" (change)="aplicarFiltros()" 
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Status</label>
+          <select [(ngModel)]="filtros.status" (change)="aplicarFiltros()"
                   class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="">Todos</option>
             <option value="Ativo">Ativo</option>
@@ -39,119 +41,143 @@
         </div>
 
         <div class="w-[16%] flex gap-2">
-          <button (click)="aplicarFiltros()" class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors">
+          <button (click)="aplicarFiltros()" class="flex-1 px-3 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors">
             Filtrar
           </button>
-          <button (click)="limparFiltros()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors">
+          <button (click)="limparFiltros()" class="flex-1 px-3 py-2 text-gray-600 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors">
             Limpar
           </button>
         </div>
       </div>
-      <table class="w-full text-left border-collapse whitespace-nowrap">
-        <thead>
-          <tr class="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
-            <th class="p-4 font-medium w-16 text-center">ID</th>
-            <th class="p-4 font-medium w-16">Nome / Modelo</th>
-            <th class="p-4 font-medium w-32">Nº Série</th>
-            <th class="p-4 font-medium w-32">Tipo</th>
-            <th class="p-4 font-medium w-32">Status</th>
-            <th class="p-4 font-medium w-16 text-center">Ações</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200 text-sm text-gray-800">
-          @for (item of equipamentos; track item.id; let i = $index) {
-            <tr class="hover:bg-gray-50 transition-colors">
-              <td class="p-4 text-gray-500 text-center">{{ i + 1 }}</td>
-              <td class="p-4 font-medium">{{ item.nome }}</td>
-              <td class="p-4">{{ item.numero_serie }}</td>
-              <td class="p-4 text-gray-600">{{ item.tipo }}</td>
-              <td class="p-4">
-                <span class="px-2 py-1 rounded-full text-xs font-medium"
-                      [class.bg-green-100]="item.status === 'Ativo'" [class.text-green-800]="item.status === 'Ativo'"
-                      [class.bg-yellow-100]="item.status === 'Em Manutenção'" [class.text-yellow-800]="item.status === 'Em Manutenção'"
-                      [class.bg-red-100]="item.status === 'Inativo'" [class.text-red-800]="item.status === 'Inativo'"
-                      [class.bg-blue-100]="item.status === 'Transferido'" [class.text-blue-800]="item.status === 'Transferido'">
-                  {{ item.status }}
-                </span>
-              </td>
-              <td class="p-4 text-center flex items-center justify-center gap-3">
-                <!-- Ícone Editar (Lápis azul) -->
-                <button (click)="abrirModal(item)" title="Editar Equipamento" class="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
-                  </svg>
-                </button>
 
-                @if (nivelAcesso === 'admin') {
-                  <!-- Ícone Logs (Documento cinza) -->
-                  <button title="Ver Logs de Auditoria" class="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                    </svg>
-                  </button>
+      <!-- Tabela -->
+      <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
+              <th class="p-4 font-medium w-[5%] text-center">ID</th>
+              <th class="p-4 font-medium w-[28%]">Nome / Modelo</th>
+              <th class="p-4 font-medium w-[17%]">Nº Patrimônio</th>
+              <th class="p-4 font-medium w-[17%]">Tipo</th>
+              <th class="p-4 font-medium w-[17%]">Status</th>
+              <th class="p-4 font-medium w-[16%] text-center">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 text-sm text-gray-800">
+            @for (item of equipamentos; track item.id; let i = $index) {
+              <tr class="hover:bg-gray-50 transition-colors">
+                <td class="p-4 text-gray-500 text-center">{{ (paginaAtual - 1) * itensPorPagina + i + 1 }}</td>
+                <td class="p-4">
+                  <div class="font-medium text-gray-900 font-mono">{{ item.hostname || item.nome }}</div>
+                  @if (item.hostname) {
+                    <div class="text-xs text-gray-500">{{ item.nome }}</div>
+                  }
+                </td>
+                <td class="p-4">
+                  @if (item.numero_patrimonio) {
+                    <span class="font-mono text-gray-800">{{ item.numero_patrimonio }}</span>
+                  } @else {
+                    <span class="text-gray-400 italic text-xs">—</span>
+                  }
+                </td>
+                <td class="p-4 text-gray-600">{{ item.tipo }}</td>
+                <td class="p-4">
+                  <span class="px-2 py-1 rounded-full text-xs font-medium"
+                        [class.bg-green-100]="item.status === 'Ativo'" [class.text-green-800]="item.status === 'Ativo'"
+                        [class.bg-yellow-100]="item.status === 'Em Manutenção'" [class.text-yellow-800]="item.status === 'Em Manutenção'"
+                        [class.bg-red-100]="item.status === 'Inativo'" [class.text-red-800]="item.status === 'Inativo'"
+                        [class.bg-blue-100]="item.status === 'Transferido'" [class.text-blue-800]="item.status === 'Transferido'">
+                    {{ item.status }}
+                  </span>
+                </td>
+                <td class="p-4 text-center">
+                  <div class="flex items-center justify-center gap-2">
+                    <!-- Ícone Especificações (Computador / Info) -->
+                    <button (click)="abrirDetalhes(item)" title="Ver Especificações" class="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-md transition-colors">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" />
+                      </svg>
+                    </button>
 
-                  <!-- Ícone Excluir (Lixo vermelho) -->
-                  <button (click)="excluir(item.id)" title="Excluir Equipamento" class="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                    </svg>
-                  </button>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="6" class="p-8 text-center text-gray-500">Nenhum equipamento registado.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      <div class="bg-gray-50 px-4 py-3 border-t border-gray-200 flex items-center justify-between sm:px-6">
-        
-        <!-- Seleção de itens por página -->
-        <div class="flex items-center gap-2">
-          <label class="text-sm text-gray-700">Mostrar</label>
-          <select [(ngModel)]="itensPorPagina" (change)="mudarLimite()" class="border-gray-300 rounded-md text-sm py-1 pl-2 pr-6 focus:ring-blue-500 focus:border-blue-500">
-            @for (opcao of opcoesPorPagina; track opcao) {
-              <option [value]="opcao">{{ opcao }}</option>
+                    <!-- Ícone Editar -->
+                    <button (click)="abrirModal(item)" title="Editar Equipamento" class="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                      </svg>
+                    </button>
+
+                    @if (nivelAcesso === 'admin') {
+                      <!-- Ícone Logs -->
+                      <button title="Ver Logs de Auditoria" class="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                        </svg>
+                      </button>
+
+                      <!-- Ícone Excluir -->
+                      <button (click)="excluir(item.id)" title="Excluir Equipamento" class="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                        </svg>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="p-8 text-center text-gray-500">Nenhum equipamento encontrado.</td>
+              </tr>
             }
-          </select>
-          <span class="text-sm text-gray-700">registos</span>
-        </div>
+          </tbody>
+        </table>
 
-        <!-- Botões Anterior / Próximo -->
-        <div class="flex items-center gap-4">
-          <span class="text-sm text-gray-700">
-            Página <span class="font-medium">{{ paginaAtual }}</span> de <span class="font-medium">{{ totalPaginas }}</span>
-          </span>
-          
-          <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
-            <button (click)="mudarPagina(paginaAtual - 1)" [disabled]="paginaAtual === 1" class="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-              <span class="sr-only">Anterior</span>
-              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" /></svg>
-            </button>
-            <button (click)="mudarPagina(paginaAtual + 1)" [disabled]="paginaAtual === totalPaginas" class="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-              <span class="sr-only">Próxima</span>
-              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" /></svg>
-            </button>
-          </nav>
+        <!-- Paginação -->
+        <div class="bg-gray-50 px-4 py-3 border-t border-gray-200 flex items-center justify-between sm:px-6">
+          <div class="flex items-center gap-2">
+            <label class="text-sm text-gray-700">Mostrar</label>
+            <select [(ngModel)]="itensPorPagina" (change)="mudarLimite()" class="border-gray-300 rounded-md text-sm py-1 pl-2 pr-6 focus:ring-blue-500 focus:border-blue-500">
+              @for (opcao of opcoesPorPagina; track opcao) {
+                <option [value]="opcao">{{ opcao }}</option>
+              }
+            </select>
+            <span class="text-sm text-gray-700">registos</span>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <span class="text-sm text-gray-700">
+              Página <span class="font-medium">{{ paginaAtual }}</span> de <span class="font-medium">{{ totalPaginas }}</span>
+            </span>
+
+            <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+              <button (click)="mudarPagina(paginaAtual - 1)" [disabled]="paginaAtual === 1" class="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                <span class="sr-only">Anterior</span>
+                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" /></svg>
+              </button>
+              <button (click)="mudarPagina(paginaAtual + 1)" [disabled]="paginaAtual === totalPaginas" class="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                <span class="sr-only">Próxima</span>
+                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" /></svg>
+              </button>
+            </nav>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Dashboard Lateral (Direita) -->
-    <div class="w-72 space-y-4 sticky top-6 h-fit">
+    <div class="w-72 space-y-4 sticky top-6 h-fit shrink-0">
       <button (click)="abrirModal()" class="w-full bg-blue-600 text-white px-4 py-3 rounded-md hover:bg-blue-700 font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
         </svg>
         Novo Equipamento
       </button>
+
       <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
         <h3 class="text-sm font-medium text-gray-500 mb-1">Total Registrado</h3>
         <p class="text-3xl font-bold text-gray-800">{{ totalGeral }}</p>
       </div>
-      
+
       <div class="bg-white rounded-lg shadow-sm border border-green-200 p-5 border-l-4 border-l-green-500">
         <h3 class="text-sm font-medium text-green-600 mb-1">Operacionais</h3>
         <p class="text-3xl font-bold text-gray-800">{{ totalAtivos }}</p>
@@ -173,47 +199,157 @@
       </div>
     </div>
   </div>
-  @if (mostrarModal) {
-  <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
-      <h2 class="text-xl font-bold text-gray-800 mb-4">
-        {{ equipamentoAtual.id ? 'Editar Equipamento' : 'Novo Equipamento' }}
-      </h2>
-      
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Nome / Modelo</label>
-          <input type="text" [(ngModel)]="equipamentoAtual.nome" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Número de Série</label>
-          <input type="text" [(ngModel)]="equipamentoAtual.numero_serie" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
-          <input type="text" [(ngModel)]="equipamentoAtual.tipo" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        
-        @if (equipamentoAtual.id) {
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-            <select [(ngModel)]="equipamentoAtual.status" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="Ativo">Ativo</option>
-              <option value="Em Manutenção">Em Manutenção</option>
-              <option value="Transferido">Transferido</option>
-              <option value="Inativo">Inativo</option>
-            </select>
-          </div>
-        }
-      </div>
 
-      <div class="mt-6 flex justify-end gap-3">
-        <button (click)="fecharModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md font-medium transition-colors">Cancelar</button>
-        <button (click)="salvar()" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md font-medium transition-colors">Salvar</button>
+  <!-- MODAL: CRIAR / EDITAR EQUIPAMENTO -->
+  @if (mostrarModal) {
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-lg p-6">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">
+          {{ equipamentoAtual.id ? 'Editar Equipamento' : 'Novo Equipamento' }}
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nome / Modelo</label>
+            <input type="text" [(ngModel)]="equipamentoAtual.nome" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nº Patrimônio</label>
+            <input type="text" [(ngModel)]="equipamentoAtual.numero_patrimonio" placeholder="Opcional por enquanto" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nº Série (Service Tag)</label>
+            <input type="text" [(ngModel)]="equipamentoAtual.numero_serie" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Hostname</label>
+            <input type="text" [(ngModel)]="equipamentoAtual.hostname" placeholder="Ex: LNGIN9205" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
+            <input type="text" [(ngModel)]="equipamentoAtual.tipo" placeholder="Ex: Desktop, Notebook" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Setor</label>
+            <input type="text" [(ngModel)]="equipamentoAtual.setor" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+
+          @if (equipamentoAtual.id) {
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <select [(ngModel)]="equipamentoAtual.status" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Ativo">Ativo</option>
+                <option value="Em Manutenção">Em Manutenção</option>
+                <option value="Transferido">Transferido</option>
+                <option value="Inativo">Inativo</option>
+              </select>
+            </div>
+          }
+        </div>
+
+        <div class="mt-6 flex justify-end gap-3">
+          <button (click)="fecharModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md font-medium transition-colors">Cancelar</button>
+          <button (click)="salvar()" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md font-medium transition-colors">Salvar</button>
+        </div>
       </div>
     </div>
-  </div>
+  }
+
+  <!-- MODAL: ESPECIFICAÇÕES TÉCNICAS -->
+  @if (mostrarModalDetalhes && equipamentoDetalhes) {
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+
+        <!-- Cabeçalho -->
+        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <div>
+            <h2 class="text-lg font-bold text-gray-800">{{ equipamentoDetalhes.nome }}</h2>
+            <p class="text-xs text-gray-500 font-mono">
+              Hostname: {{ equipamentoDetalhes.hostname || '—' }} |
+              Patrimônio: {{ equipamentoDetalhes.numero_patrimonio || 'Não cadastrado' }} |
+              Serial: {{ equipamentoDetalhes.numero_serie || '—' }}
+            </p>
+          </div>
+          <button (click)="fecharDetalhes()" class="text-gray-400 hover:text-gray-600 text-xl font-bold px-2">&times;</button>
+        </div>
+
+        <!-- Corpo com Scroll -->
+        <div class="p-6 overflow-y-auto space-y-6 text-sm">
+
+          <!-- Setor e Usuário -->
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Localização & Último Usuário</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-gray-50 p-4 rounded-md border border-gray-200">
+              <div><span class="font-medium text-gray-600">Setor:</span> {{ equipamentoDetalhes.setor || '—' }}</div>
+              <div><span class="font-medium text-gray-600">Usuário:</span> {{ equipamentoDetalhes.especificacao?.usuario_nome || '—' }}</div>
+              <div><span class="font-medium text-gray-600">Login AD:</span> {{ equipamentoDetalhes.especificacao?.usuario_login || '—' }}</div>
+              <div><span class="font-medium text-gray-600">E-mail:</span> {{ equipamentoDetalhes.especificacao?.usuario_email || '—' }}</div>
+              <div><span class="font-medium text-gray-600">Cargo:</span> {{ equipamentoDetalhes.especificacao?.usuario_cargo || '—' }}</div>
+              <div>
+                <span class="font-medium text-gray-600">Última Coleta:</span>
+                {{ equipamentoDetalhes.especificacao?.data_coleta ? (equipamentoDetalhes.especificacao.data_coleta | date:'dd/MM/yyyy HH:mm') : '—' }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Hardware -->
+          @if (equipamentoDetalhes.especificacao; as esp) {
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Hardware & Armazenamento</h3>
+              <div class="space-y-2 bg-gray-50 p-4 rounded-md border border-gray-200">
+                <div><span class="font-medium text-gray-600">Processador:</span> {{ esp.processador || '—' }}</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div><span class="font-medium text-gray-600">RAM Total:</span> {{ esp.ram_total || '—' }}</div>
+                  <div><span class="font-medium text-gray-600">BIOS:</span> {{ esp.bios || '—' }}</div>
+                </div>
+                <div><span class="font-medium text-gray-600">Slots de Memória:</span> {{ esp.slots_memoria || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Placa de Vídeo:</span> {{ esp.placas_video || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Discos Físicos:</span> {{ esp.discos_fisicos || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Partições Lógicas:</span> {{ esp.particoes_logicas || '—' }}</div>
+              </div>
+            </div>
+          } @else {
+            <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-md text-yellow-800 text-xs">
+              Este equipamento ainda não possui dados técnicos coletados automaticamente.
+            </div>
+          }
+
+          <!-- Monitores -->
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+              Monitores Conectados ({{ equipamentoDetalhes.monitores?.length || 0 }})
+            </h3>
+            @if (equipamentoDetalhes.monitores?.length) {
+              <div class="space-y-2">
+                @for (mon of equipamentoDetalhes.monitores; track mon.id) {
+                  <div class="bg-gray-50 p-3 rounded-md border border-gray-200 flex justify-between items-center">
+                    <div>
+                      <span class="font-medium text-gray-800">Monitor {{ mon.posicao }}:</span>
+                      {{ mon.fabricante || '' }} {{ mon.modelo || 'Modelo não identificado' }}
+                    </div>
+                    <span class="text-xs font-mono text-gray-500">Serial: {{ mon.numero_serie || '—' }}</span>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="text-gray-500 text-xs italic">Nenhum monitor identificado via EDID na última coleta.</p>
+            }
+          </div>
+
+        </div>
+
+        <!-- Rodapé -->
+        <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end">
+          <button (click)="fecharDetalhes()" class="px-4 py-2 bg-gray-800 text-white hover:bg-gray-900 rounded-md text-sm font-medium transition-colors">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
   }
 </div>

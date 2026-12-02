@@ -15,10 +15,13 @@ class Equipamento extends Model
     // Liberar estas colunas para serem preenchidas via requisição POST
     protected $fillable = [
         'nome',
+        'hostname',
         'numero_serie',
+        'numero_patrimonio',
         'tipo',
         'status',
-        'organizacao_id'
+        'setor',
+        'organizacao_id',
     ];
     // Configurações do Spatie Activity Log
     public function getActivitylogOptions(): LogOptions
@@ -33,5 +36,15 @@ class Equipamento extends Model
     public function organizacao()
     {
         return $this->belongsTo(Organizacao::class);
+    }
+
+    public function especificacao()
+    {
+        return $this->hasOne(EquipamentoEspecificacao::class);
+    }
+
+    public function monitores()
+    {
+        return $this->hasMany(EquipamentoMonitor::class);
     }
 }

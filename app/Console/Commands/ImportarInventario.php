@@ -1,0 +1,220 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+use App\Models\Equipamento;
+use App\Models\EquipamentoEspecificacao;
+use App\Models\EquipamentoMonitor;
+
+class ImportarInventario extends Command
+{
+    protected $signature = 'gintech:importar-inventario {arquivo=storage/app/inventario_consolidado.csv}';
+    protected $description = 'Importa e atualiza equipamentos, especificações de hardware e monitores a partir do CSV consolidado.';
+
+    public function handle()
+    {
+        $caminho = base_path($this->argument('arquivo'));
+
+        if (!file_exists($caminho)) {
+            $this->error("Arquivo não encontrado em: {$caminho}");
+            return Command::FAILURE;
+        }
+
+        $handle = fopen($caminho, 'r');
+        if ($handle === false) {
+            $this->error("Não foi possível abrir o arquivo.");
+            return Command::FAILURE;
+        }
+
+        // Lê o cabeçalho usando ';' como delimitador
+        $cabecalho = fgetcsv($handle, 0, ';');
+        if (!$cabecalho) {
+            $this->error("CSV vazio ou inválido.");
+            fclose($handle);
+            return Command::FAILURE;
+        }
+
+        // Remove o BOM UTF-8 (ï»¿) da primeira coluna se existir
+        $cabecalho[0] = preg_replace('/^\xEF\xBB\xBF/', '', $cabecalho[0]);
+        $cabecalho = array_map('trim', $cabecalho);
+
+        $importados = 0;
+        $erros = 0;
+
+        $this->info("Iniciando importação...");
+
+        while (($linha = fgetcsv($handle, 0, ';')) !== false) {
+            if (count($linha) !== count($cabecalho)) {
+                $erros++;
+                continue;
+            }
+
+            $row = array_combine($cabecalho, array_map('trim', $linha));
+            $hostname = $row['Maquina'] ?? null;
+
+            if (empty($hostname)) {
+                $erros++;
+                continue;
+            }
+
+            DB::beginTransaction();
+            try {
+                // 1. Limpeza de campos
+                $fabricanteModelo = $this->limparValor($row['HW_Fabricante_Modelo'] ?? null);
+                $serial = $this->limparSerial($row['HW_Service_Tag_Serial'] ?? null);
+                $setor = $this->limparSetor($row['Usuario_Setor'] ?? null);
+                $tipo = $this->inferirTipo($fabricanteModelo);
+                $nome = $fabricanteModelo ?: $hostname;
+
+                // 2. Cria ou atualiza o Equipamento usando o hostname como chave única
+                $equipamento = Equipamento::updateOrCreate(
+                    ['hostname' => $hostname],
+                    [
+                        'nome'           => $nome,
+                        'numero_serie'   => $serial,
+                        'tipo'           => $tipo,
+                        'status'         => 'Ativo',
+                        'setor'          => $setor,
+                        'organizacao_id' => 1,
+                    ]
+                );
+
+                // 3. Cria ou atualiza as Especificações Técnicas (1:1)
+                EquipamentoEspecificacao::updateOrCreate(
+                    ['equipamento_id' => $equipamento->id],
+                    [
+                        'fabricante_modelo' => $fabricanteModelo,
+                        'bios'              => $this->limparValor($row['HW_BIOS'] ?? null),
+                        'processador'       => $this->limparValor($row['HW_Processador'] ?? null),
+                        'ram_total'         => $this->limparValor($row['HW_RAM_Total'] ?? null),
+                        'slots_memoria'     => $this->limparValor($row['HW_Slots_Memoria'] ?? null),
+                        'placas_video'      => $this->limparValor($row['HW_Placas_Video'] ?? null),
+                        'discos_fisicos'    => $this->limparValor($row['Armaz_Discos_Fisicos'] ?? null),
+                        'particoes_logicas' => $this->limparValor($row['Armaz_Particoes_Logicas'] ?? null),
+                        'dominio_ad'        => $this->limparValor($row['Dominio_AD'] ?? null),
+                        'usuario_login'     => $this->limparValor($row['Usuario_Login'] ?? null),
+                        'usuario_nome'      => $this->limparValor($row['Usuario_Nome'] ?? null),
+                        'usuario_email'     => $this->limparValor($row['Usuario_Email'] ?? null),
+                        'usuario_cargo'     => $this->limparValor($row['Usuario_Cargo'] ?? null),
+                        'diretorio_arquivo' => $this->limparValor($row['Diretorio_Arquivo'] ?? null),
+                        'data_coleta'       => $this->parseData($row['Data_Coleta'] ?? null),
+                    ]
+                );
+
+                // 4. Atualiza os Monitores (limpa os antigos da máquina e insere os válidos da coleta)
+                $equipamento->monitores()->delete();
+
+                foreach ([1 => 'Monitor_1', 2 => 'Monitor_2', 3 => 'Monitor_3'] as $posicao => $coluna) {
+                    $rawMonitor = $row[$coluna] ?? '';
+                    if ($this->monitorValido($rawMonitor)) {
+                        $parsed = $this->parseMonitor($rawMonitor);
+                        EquipamentoMonitor::create([
+                            'equipamento_id' => $equipamento->id,
+                            'posicao'        => $posicao,
+                            'fabricante'     => $parsed['fabricante'],
+                            'modelo'         => $parsed['modelo'],
+                            'numero_serie'   => $parsed['serial'],
+                            'raw_info'       => $rawMonitor,
+                        ]);
+                    }
+                }
+
+                DB::commit();
+                $importados++;
+            } catch (\Exception $e) {
+                DB::rollBack();
+                $erros++;
+                $this->warn("Erro na máquina {$hostname}: " . $e->getMessage());
+            }
+        }
+
+        fclose($handle);
+
+        $this->info("Importação concluída! Máquinas processadas: {$importados} | Erros: {$erros}");
+        return Command::SUCCESS;
+    }
+
+    private function limparValor(?string $valor): ?string
+    {
+        if ($valor === null) return null;
+        $valor = trim($valor);
+        if ($valor === '' || $valor === '-' || strtoupper($valor) === 'N/A') {
+            return null;
+        }
+        return $valor;
+    }
+
+    private function limparSerial(?string $serial): ?string
+    {
+        $serial = $this->limparValor($serial);
+        if (!$serial) return null;
+
+        // Ignora placeholders genéricos de placas-mãe
+        if (stripos($serial, 'To be filled') !== false || stripos($serial, 'Default string') !== false) {
+            return null;
+        }
+        return $serial;
+    }
+
+    private function limparSetor(?string $setor): ?string
+    {
+        $setor = $this->limparValor($setor);
+        if (!$setor) return null;
+
+        // Remove tudo a partir do '|' (ex: "PFI - Procuradoria Fiscal | N/A" -> "PFI - Procuradoria Fiscal")
+        $partes = explode('|', $setor);
+        return trim($partes[0]);
+    }
+
+    private function inferirTipo(?string $modelo): string
+    {
+        if (!$modelo) return 'Computador';
+
+        $m = strtolower($modelo);
+        if (str_contains($m, 'latitude') || str_contains($m, 'elitebook') || str_contains($m, '550xda') || str_contains($m, 'book')) {
+            return 'Notebook';
+        }
+        if (str_contains($m, 'vmware') || str_contains($m, 'virtual')) {
+            return 'Máquina Virtual';
+        }
+        return 'Desktop';
+    }
+
+    private function parseData(?string $data): ?string
+    {
+        if (empty($data)) return null;
+        try {
+            return Carbon::createFromFormat('d/m/Y H:i:s', $data)->format('Y-m-d H:i:s');
+        } catch (\Exception $e) {
+            return null;
+        }
+    }
+
+    private function monitorValido(?string $raw): bool
+    {
+        if (empty($raw)) return false;
+        if (stripos($raw, 'Nao foi possivel ler EDID') !== false) return false;
+        return true;
+    }
+
+    private function parseMonitor(string $raw): array
+    {
+        $resultado = ['fabricante' => null, 'modelo' => null, 'serial' => null];
+
+        // Padrão: "Fabricante: DEL | Modelo: DELL P2317H | Serial: DCHJ688S56TB"
+        if (preg_match('/Fabricante:\s*([^|]+)/i', $raw, $m)) {
+            $resultado['fabricante'] = trim($m[1]);
+        }
+        if (preg_match('/Modelo:\s*([^|]+)/i', $raw, $m)) {
+            $resultado['modelo'] = trim($m[1]);
+        }
+        if (preg_match('/Serial:\s*(.+)$/i', $raw, $m)) {
+            $resultado['serial'] = trim($m[1]);
+        }
+
+        return $resultado;
+    }
+}
