@@ -3,6 +3,7 @@
 .env.backup
 .env.testing
 composer.phar
+CONTEXTO.md
 
 # Dependências (Composer e Node)
 /vendor/

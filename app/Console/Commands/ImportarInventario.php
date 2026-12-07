@@ -68,6 +68,7 @@ class ImportarInventario extends Command
                 $setor = $this->limparSetor($row['Usuario_Setor'] ?? null);
                 $tipo = $this->inferirTipo($fabricanteModelo);
                 $nome = $fabricanteModelo ?: $hostname;
+                $patrimonio = $this->extrairPatrimonio($hostname);
 
                 // 2. Cria ou atualiza o Equipamento usando o hostname como chave única
                 $equipamento = Equipamento::updateOrCreate(
@@ -78,6 +79,7 @@ class ImportarInventario extends Command
                         'tipo'           => $tipo,
                         'status'         => 'Ativo',
                         'setor'          => $setor,
+                        'numero_patrimonio'     => $patrimonio,
                         'organizacao_id' => 1,
                     ]
                 );
@@ -216,5 +218,12 @@ class ImportarInventario extends Command
         }
 
         return $resultado;
+    }
+    private function extrairPatrimonio(string $hostname): ?string
+    {
+        if (preg_match('/(\d{4,5})$/', trim($hostname), $matches)) {
+            return $matches[1];
+        }
+        return null;
     }
 }
