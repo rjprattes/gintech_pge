@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Equipamento;
 use App\Models\Movimentacao;
+use App\Models\TipoMovimentacao;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -15,6 +16,17 @@ class EquipamentoController extends Controller
         $perPage = $request->query('per_page', 15);
 
         $query = Equipamento::with(['organizacao', 'especificacao', 'monitores']);
+
+        // Busca unificada (Nome, Hostname, Patrimônio ou Série) para seletores rápidos
+        if ($request->filled('busca')) {
+            $termo = $request->busca;
+            $query->where(function ($q) use ($termo) {
+                $q->where('nome', 'like', "%{$termo}%")
+                  ->orWhere('hostname', 'like', "%{$termo}%")
+                  ->orWhere('numero_patrimonio', 'like', "%{$termo}%")
+                  ->orWhere('numero_serie', 'like', "%{$termo}%");
+            });
+        }
 
         // Busca por Nome / Modelo ou Hostname no mesmo campo
         if ($request->filled('nome')) {
@@ -35,9 +47,18 @@ class EquipamentoController extends Controller
             $query->where('numero_serie', 'like', '%' . $request->numero_serie . '%');
         }
 
-        // Filtro por Tipo
+        // Filtro por Tipo (exato, vindo do seletor dinâmico)
         if ($request->filled('tipo')) {
-            $query->where('tipo', 'like', '%' . $request->tipo . '%');
+            $query->where('tipo', $request->tipo);
+        }
+
+        // Filtro por Servidor / Usuário vinculado (nome ou login do AD)
+        if ($request->filled('usuario')) {
+            $termoUsuario = $request->usuario;
+            $query->whereHas('especificacao', function ($q) use ($termoUsuario) {
+                $q->where('usuario_nome', 'like', "%{$termoUsuario}%")
+                  ->orWhere('usuario_login', 'like', "%{$termoUsuario}%");
+            });
         }
 
         // Filtro por Setor
@@ -58,8 +79,17 @@ class EquipamentoController extends Controller
         $totalManutencao = Equipamento::where('status', 'Em Manutenção')->count();
         $totalTransferidos = Equipamento::where('status', 'Transferido')->count();
 
+        // Tipos distintos cadastrados na base para popular o seletor de filtro
+        $tiposDisponiveis = Equipamento::query()
+            ->whereNotNull('tipo')
+            ->where('tipo', '!=', '')
+            ->distinct()
+            ->orderBy('tipo')
+            ->pluck('tipo');
+
         return response()->json([
             'paginacao' => $paginacao,
+            'tipos' => $tiposDisponiveis,
             'resumo' => [
                 'total' => $totalGeral,
                 'ativos' => $totalAtivos,
@@ -98,14 +128,21 @@ class EquipamentoController extends Controller
         DB::beginTransaction();
         try {
             $equipamento = Equipamento::create($dados);
+            $tipoCadastro = TipoMovimentacao::firstOrCreate(['nome' => 'Cadastro Inicial']);
+            $cadastradorId = $request->user()?->id ?? 1;
 
             $movimentacao = Movimentacao::create([
-                'tipo_movimentacao_id'  => 1,
-                'cadastrador_id'        => 1,
-                'solicitante_id'        => 1,
+                'tipo_movimentacao_id'  => $tipoCadastro->id,
+                'cadastrador_id'        => $cadastradorId,
+                'solicitante_id'        => null,
+                'setor_destino'         => $equipamento->setor,
                 'status'                => 'Finalizado',
+                'status_novo'           => $equipamento->status ?? 'Ativo',
+                'motivo'                => 'Equipamento cadastrado no inventário.',
                 'data_disponibilizacao' => now()->toDateString(),
                 'hora_disponibilizacao' => now()->toTimeString(),
+                'data_entrega'          => now()->toDateString(),
+                'hora_entrega'          => now()->toTimeString(),
             ]);
 
             $movimentacao->itens()->create([
@@ -128,7 +165,7 @@ class EquipamentoController extends Controller
         }
     }
 
-    // 4. ATUALIZAR UM EQUIPAMENTO COM HISTÓRICO
+    // 4. ATUALIZAR DADOS CADASTRAIS DE UM EQUIPAMENTO (STATUS E SETOR VIA MOVIMENTAÇÕES)
     public function update(Request $request, $id)
     {
         $equipamento = Equipamento::find($id);
@@ -143,39 +180,44 @@ class EquipamentoController extends Controller
             'numero_patrimonio' => 'sometimes|nullable|string|max:255|unique:equipamentos,numero_patrimonio,' . $id,
             'numero_serie'      => 'sometimes|nullable|string|max:255|unique:equipamentos,numero_serie,' . $id,
             'tipo'              => 'sometimes|required|string|max:255',
-            'status'            => 'sometimes|required|string|max:255',
-            'setor'             => 'sometimes|nullable|string|max:255',
             'organizacao_id'    => 'sometimes|required|exists:organizacoes,id',
         ]);
 
         DB::beginTransaction();
         try {
-            $equipamento->update($dados);
+            $equipamento->fill($dados);
+            $alterados = array_keys($equipamento->getDirty());
+            $equipamento->save();
 
-            $tipoMovimentacaoId = 1;
-            if ($request->status === 'Em Manutenção') {
-                $tipoMovimentacaoId = 2;
-            } elseif ($request->status === 'Inativo') {
-                $tipoMovimentacaoId = 3;
+            if (!empty($alterados)) {
+                $tipoEdicao = TipoMovimentacao::firstOrCreate(['nome' => 'Edição Cadastral']);
+                $cadastradorId = $request->user()?->id ?? 1;
+
+                $movimentacao = Movimentacao::create([
+                    'tipo_movimentacao_id'  => $tipoEdicao->id,
+                    'cadastrador_id'        => $cadastradorId,
+                    'solicitante_id'        => null,
+                    'setor_origem'          => $equipamento->setor,
+                    'setor_destino'         => $equipamento->setor,
+                    'status'                => 'Finalizado',
+                    'status_anterior'       => $equipamento->status,
+                    'status_novo'           => $equipamento->status,
+                    'motivo'                => 'Campos atualizados: ' . implode(', ', $alterados),
+                    'data_disponibilizacao' => now()->toDateString(),
+                    'hora_disponibilizacao' => now()->toTimeString(),
+                    'data_entrega'          => now()->toDateString(),
+                    'hora_entrega'          => now()->toTimeString(),
+                ]);
+
+                $movimentacao->itens()->create([
+                    'equipamento_id' => $equipamento->id,
+                ]);
             }
-
-            $movimentacao = Movimentacao::create([
-                'tipo_movimentacao_id'  => $tipoMovimentacaoId,
-                'cadastrador_id'        => 1,
-                'solicitante_id'        => 1,
-                'status'                => 'Finalizado',
-                'data_disponibilizacao' => now()->toDateString(),
-                'hora_disponibilizacao' => now()->toTimeString(),
-            ]);
-
-            $movimentacao->itens()->create([
-                'equipamento_id' => $equipamento->id,
-            ]);
 
             DB::commit();
 
             return response()->json([
-                'message' => 'Equipamento atualizado e histórico registrado com sucesso!',
+                'message' => 'Dados cadastrais atualizados com sucesso!',
                 'equipamento' => $equipamento->load(['especificacao', 'monitores'])
             ], 200);
 

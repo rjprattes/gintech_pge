@@ -9,8 +9,8 @@ class CheckAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Verifica se está logado e se o nível é admin
-        if ($request->user() && $request->user()->nivel_acesso !== 'admin') {
+        // Verifica se está autenticado e se o nível de acesso é admin
+        if (!$request->user() || $request->user()->nivel_acesso !== 'admin') {
             return response()->json(['message' => 'Acesso negado. Requer privilégios de administrador.'], 403);
         }
 

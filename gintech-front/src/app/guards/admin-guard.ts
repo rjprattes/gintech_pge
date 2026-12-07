@@ -10,6 +10,6 @@ export const adminGuard: CanActivateFn = (route, state) => {
   }
 
   alert('Acesso restrito a administradores.');
-  router.navigate(['/dashboard']);
+  router.navigate(['/painel']);
   return false;
 };

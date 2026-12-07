@@ -13,9 +13,21 @@ class Movimentacao extends Model
     protected $table = 'movimentacoes';
 
     protected $fillable = [
-        'tipo_movimentacao_id', 'solicitante_id', 'cadastrador_id',
-        'data_disponibilizacao', 'hora_disponibilizacao', 
-        'data_entrega', 'hora_entrega', 'status'
+        'tipo_movimentacao_id',
+        'solicitante_id',
+        'solicitante_nome',
+        'cadastrador_id',
+        'setor_origem',
+        'setor_destino',
+        'data_disponibilizacao',
+        'hora_disponibilizacao',
+        'data_entrega',
+        'hora_entrega',
+        'status',
+        'status_anterior',
+        'status_novo',
+        'categoria',
+        'motivo',
     ];
 
     public function tipo() { return $this->belongsTo(TipoMovimentacao::class, 'tipo_movimentacao_id'); }

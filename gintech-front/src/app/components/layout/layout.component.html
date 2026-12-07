@@ -1,16 +1,16 @@
 <div class="flex h-screen bg-gray-100">
   <!-- Menu Lateral (Sidebar) -->
-  <aside 
-    [ngClass]="menuAberto ? 'w-64' : 'w-0'" 
+  <aside
+    [ngClass]="menuAberto ? 'w-64' : 'w-0'"
     class="bg-gray-800 text-white flex flex-col transition-all duration-300 ease-in-out overflow-hidden">
-    
+
     <!-- Container interno w-64 impedindo que os textos quebrem a linha durante a animação -->
     <div class="w-64 flex flex-col h-full">
       <div class="p-6 text-center border-b border-gray-700">
         <h2 class="text-2xl font-bold">GINTech</h2>
         <p class="text-xs text-gray-400 mt-1">Procuradoria Geral do Estado</p>
       </div>
-      
+
       <nav class="flex-1 p-4 space-y-2">
         <a routerLink="/painel" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
           Dashboard
@@ -18,9 +18,22 @@
         <a routerLink="/equipamentos" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
           Equipamentos
         </a>
+        @if (nivelAcesso === 'admin') {
+          <a routerLink="/logs" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
+            Logs de Auditoria
+          </a>
+        }
       </nav>
 
-      <div class="p-4 border-t border-gray-700">
+      <div class="p-4 border-t border-gray-700 space-y-3">
+        <div class="px-2">
+          <div class="text-sm font-medium text-white truncate">{{ nomeUsuario }}</div>
+          <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-medium"
+                [ngClass]="nivelAcesso === 'admin' ? 'bg-blue-500/20 text-blue-300' : 'bg-emerald-500/20 text-emerald-300'">
+            {{ nivelAcesso === 'admin' ? 'Administrador' : 'Operador' }}
+          </span>
+        </div>
+
         <button (click)="sair()" class="w-full text-left px-4 py-2 text-red-400 hover:text-red-300 hover:bg-gray-700 rounded-md transition-colors">
           Sair do Sistema
         </button>
@@ -30,7 +43,7 @@
 
   <!-- Área de Conteúdo Dinâmico -->
   <main class="flex-1 overflow-y-auto p-8 flex flex-col">
-    
+
     <!-- Botão de Ocultar/Mostrar Menu -->
     <div class="mb-2">
       <button (click)="alternarMenu()" title="Ocultar/Mostrar Menu" class="p-2 -ml-2 text-gray-600 hover:bg-gray-200 hover:text-gray-900 rounded-md transition-colors inline-flex items-center justify-center">
