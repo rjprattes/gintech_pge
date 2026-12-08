@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipamentoController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\MovimentacaoController;
@@ -12,6 +13,9 @@ Route::post('/login', [AuthController::class, 'login']);
 
 // Grupo de rotas protegidas (Operador e Admin)
 Route::middleware('auth:sanctum')->group(function () {
+    // Dashboard (visão geral e resumo público de movimentações recentes)
+    Route::get('/dashboard', [DashboardController::class, 'index']);
+
     // Equipamentos (visualização, cadastro e edição cadastral)
     Route::get('/equipamentos', [EquipamentoController::class, 'index']);
     Route::get('/equipamentos/{equipamento}', [EquipamentoController::class, 'show']);

@@ -36,6 +36,10 @@ export class EquipamentoService {
   }
   listarLogs(pagina: number = 1) { return this.http.get<any>(`${this.apiUrl}/logs-auditoria?page=${pagina}`); }
 
+  obterDashboard(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/dashboard`);
+  }
+
   listarOpcoesMovimentacao(): Observable<any> {
     return this.http.get(`${this.apiUrl}/movimentacoes/opcoes`);
   }
