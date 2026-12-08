@@ -31,6 +31,9 @@ export class EquipamentoService {
   criar(dados: any) { return this.http.post(`${this.apiUrl}/equipamentos`, dados); }
   atualizar(id: number, dados: any) { return this.http.put(`${this.apiUrl}/equipamentos/${id}`, dados); }
   excluir(id: number) { return this.http.delete(`${this.apiUrl}/equipamentos/${id}`); }
+  restaurar(id: number, motivo?: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/equipamentos/${id}/restaurar`, motivo ? { motivo } : {});
+  }
   listarLogs(pagina: number = 1) { return this.http.get<any>(`${this.apiUrl}/logs-auditoria?page=${pagina}`); }
 
   listarOpcoesMovimentacao(): Observable<any> {

@@ -84,6 +84,11 @@ export class EquipamentosComponent implements OnInit {
   menuAbertoItem: any = null;
   menuPosicao = { top: 0, left: 0 };
 
+  // Painel Lateral de Resumo (ocultação automática em telas menores/divididas)
+  private readonly BREAKPOINT_RESUMO = 1280;
+  telaCompactaResumo = false;
+  painelResumoAberto = true;
+
   paginaAtual = 1;
   itensPorPagina = 15;
   totalPaginas = 1;
@@ -106,8 +111,15 @@ export class EquipamentosComponent implements OnInit {
     this.perfilId = funcionario.perfil_id || 2;
     this.nivelAcesso = funcionario.nivel_acesso || 'operador';
 
+    this.telaCompactaResumo = window.innerWidth < this.BREAKPOINT_RESUMO;
+    this.painelResumoAberto = !this.telaCompactaResumo;
+
     this.carregarDados();
     this.carregarOpcoesMovimentacao();
+  }
+
+  alternarPainelResumo() {
+    this.painelResumoAberto = !this.painelResumoAberto;
   }
 
   carregarDados() {
@@ -453,6 +465,15 @@ export class EquipamentosComponent implements OnInit {
   onResize() {
     if (this.menuAbertoItem) {
       this.fecharMenuAcoes();
+    }
+
+    const eraCompacta = this.telaCompactaResumo;
+    this.telaCompactaResumo = window.innerWidth < this.BREAKPOINT_RESUMO;
+
+    if (this.telaCompactaResumo && !eraCompacta) {
+      this.painelResumoAberto = false;
+    } else if (!this.telaCompactaResumo && eraCompacta) {
+      this.painelResumoAberto = true;
     }
   }
 }

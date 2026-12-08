@@ -22,9 +22,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/movimentacoes/opcoes', [MovimentacaoController::class, 'opcoes']);
     Route::post('/movimentacoes', [MovimentacaoController::class, 'store']);
 
-    // Rotas exclusivas de Admin (exclusão e logs/histórico de auditoria)
+    // Rotas exclusivas de Admin (exclusão, restauração e logs/histórico de auditoria)
     Route::middleware('admin')->group(function () {
         Route::delete('/equipamentos/{id}', [EquipamentoController::class, 'destroy']);
+        Route::post('/equipamentos/{id}/restaurar', [EquipamentoController::class, 'restore']);
         Route::get('/equipamentos/{id}/movimentacoes', [MovimentacaoController::class, 'porEquipamento']);
         Route::get('/logs-auditoria', [LogController::class, 'index']);
     });

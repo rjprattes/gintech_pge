@@ -1,56 +1,143 @@
-<div class="mb-6">
-  <h1 class="text-2xl font-bold text-gray-800">Logs de Auditoria</h1>
-  <p class="text-gray-600 text-sm mt-1">Histórico completo de registos, edições e baixas de equipamentos.</p>
+<div class="mb-5">
+  <h1 class="text-xl sm:text-2xl font-bold text-gray-800">Logs de Auditoria</h1>
+  <p class="text-gray-600 text-sm mt-1">Histórico completo de registros, edições, movimentações, exclusões e restaurações de equipamentos.</p>
 </div>
 
-<div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+@if (mensagemSucesso) {
+  <div class="mb-4 bg-green-50 border border-green-200 text-green-800 px-4 py-2.5 rounded-md text-sm font-medium flex items-center gap-2 shadow-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-600 shrink-0">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+    </svg>
+    <span>{{ mensagemSucesso }}</span>
+  </div>
+}
+
+@if (mensagemErro) {
+  <div class="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-2.5 rounded-md text-sm font-medium shadow-sm">
+    {{ mensagemErro }}
+  </div>
+}
+
+<div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
   <table class="min-w-full divide-y divide-gray-200">
     <thead class="bg-gray-50">
       <tr>
-        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data / Hora</th>
-        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ação (Tipo)</th>
-        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Equipamento</th>
-        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Utilizador</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data / Hora</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ação (Tipo)</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Equipamento</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuário</th>
+        <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
       </tr>
     </thead>
     <tbody class="bg-white divide-y divide-gray-200">
-      <tbody class="bg-white divide-y divide-gray-200">
       @for (log of logs; track log.id) {
         <tr class="hover:bg-gray-50 transition-colors">
-          
+
           <!-- Data da Ação -->
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+          <td class="px-5 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">
             {{ log.created_at | date:'dd/MM/yyyy HH:mm' }}
           </td>
-          
-          <!-- Tipo de Movimentação (Ex: Baixa, Entrada) -->
-          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">
-            {{ log.tipo?.nome || 'Registro Padrão' }}
-          </td>
-          
-          <!-- Equipamentos Associados ao Lote -->
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-            @for (item of log.itens; track item.id) {
-              <div>
-                <span class="font-semibold">{{ item.equipamento?.numero_serie }}</span> 
-                <span class="text-gray-500 ml-1">- {{ item.equipamento?.nome }}</span>
+
+          <!-- Tipo de Movimentação -->
+          <td class="px-5 py-4 text-sm">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                  [ngClass]="{
+                    'bg-blue-100 text-blue-800': log.tipo?.nome === 'Transferência',
+                    'bg-yellow-100 text-yellow-800': log.tipo?.nome === 'Manutenção',
+                    'bg-green-100 text-green-800': log.tipo?.nome === 'Retorno / Reativação' || log.tipo?.nome === 'Cadastro Inicial',
+                    'bg-emerald-100 text-emerald-800': log.tipo?.nome === 'Restauração',
+                    'bg-red-100 text-red-800': log.tipo?.nome === 'Baixa / Inativação' || log.tipo?.nome === 'Exclusão',
+                    'bg-gray-100 text-gray-800': log.tipo?.nome !== 'Transferência' && log.tipo?.nome !== 'Manutenção' && log.tipo?.nome !== 'Retorno / Reativação' && log.tipo?.nome !== 'Cadastro Inicial' && log.tipo?.nome !== 'Restauração' && log.tipo?.nome !== 'Baixa / Inativação' && log.tipo?.nome !== 'Exclusão'
+                  }">
+              {{ log.tipo?.nome || 'Registro Padrão' }}
+            </span>
+            @if (log.motivo) {
+              <div class="text-xs text-gray-500 mt-1 max-w-xs truncate" [title]="log.motivo">
+                {{ log.motivo }}
               </div>
             }
           </td>
-          
+
+          <!-- Equipamentos Associados ao Registro -->
+          <td class="px-5 py-4 text-sm text-gray-900">
+            @for (item of log.itens; track item.id) {
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono font-semibold text-gray-900">
+                    {{ item.equipamento?.hostname || item.equipamento?.nome || ('Equipamento #' + item.equipamento_id) }}
+                  </span>
+                  @if (item.equipamento?.deleted_at) {
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-100 text-red-700">
+                      Excluído
+                    </span>
+                  }
+                </div>
+                <div class="text-xs text-gray-500">
+                  @if (item.equipamento?.hostname && item.equipamento?.nome) {
+                    <span>{{ item.equipamento.nome }}</span>
+                  }
+                  @if (item.equipamento?.numero_patrimonio) {
+                    <span class="ml-1 font-mono">• Patr: {{ item.equipamento.numero_patrimonio }}</span>
+                  } @else if (item.equipamento?.numero_serie) {
+                    <span class="ml-1 font-mono">• S/N: {{ item.equipamento.numero_serie }}</span>
+                  }
+                </div>
+              </div>
+            }
+          </td>
+
           <!-- Usuário que realizou a ação -->
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+          <td class="px-5 py-4 whitespace-nowrap text-sm text-gray-600">
             {{ log.cadastrador?.nome || 'Sistema' }}
           </td>
-          
+
+          <!-- Ações (Reverter exclusão para equipamentos em SoftDelete) -->
+          <td class="px-5 py-4 whitespace-nowrap text-right text-sm">
+            @for (item of log.itens; track item.id) {
+              @if (item.equipamento?.deleted_at) {
+                <button type="button"
+                        (click)="reverterExclusao(item.equipamento)"
+                        [disabled]="restaurandoId === item.equipamento.id"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 disabled:opacity-50 transition-colors">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
+                  </svg>
+                  <span>{{ restaurandoId === item.equipamento.id ? 'Restaurando...' : 'Reverter exclusão' }}</span>
+                </button>
+              }
+            }
+          </td>
+
         </tr>
       } @empty {
         <tr>
-          <td colspan="4" class="px-6 py-8 text-center text-gray-500">
-            Nenhum registro de auditoria encontrado.
+          <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+            {{ carregando ? 'Carregando registros de auditoria...' : 'Nenhum registro de auditoria encontrado.' }}
           </td>
         </tr>
       }
     </tbody>
   </table>
+
+  <!-- Paginação -->
+  <div class="bg-gray-50 px-5 py-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+    <span class="text-sm text-gray-700">
+      Página <span class="font-medium">{{ paginaAtual }}</span> de <span class="font-medium">{{ totalPaginas }}</span>
+    </span>
+
+    <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+      <button type="button"
+              (click)="mudarPagina(paginaAtual - 1)"
+              [disabled]="paginaAtual <= 1"
+              class="relative inline-flex items-center rounded-l-md px-2.5 py-1.5 text-gray-500 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs font-medium">
+        Anterior
+      </button>
+      <button type="button"
+              (click)="mudarPagina(paginaAtual + 1)"
+              [disabled]="paginaAtual >= totalPaginas"
+              class="relative inline-flex items-center rounded-r-md px-2.5 py-1.5 text-gray-500 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs font-medium">
+        Próxima
+      </button>
+    </nav>
+  </div>
 </div>

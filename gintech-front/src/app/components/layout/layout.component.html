@@ -1,25 +1,48 @@
-<div class="flex h-screen bg-gray-100">
+<div class="relative flex h-screen bg-gray-100 overflow-hidden">
+  <!-- Backdrop para telas menores/divididas -->
+  @if (telaCompacta && menuAberto) {
+    <div (click)="fecharMenuEmTelaCompacta()"
+         class="fixed inset-0 bg-black/50 z-30 transition-opacity">
+    </div>
+  }
+
   <!-- Menu Lateral (Sidebar) -->
   <aside
-    [ngClass]="menuAberto ? 'w-64' : 'w-0'"
-    class="bg-gray-800 text-white flex flex-col transition-all duration-300 ease-in-out overflow-hidden">
+    [ngClass]="{
+      'w-64': menuAberto,
+      'w-0': !menuAberto,
+      'fixed inset-y-0 left-0 z-40': telaCompacta,
+      'shadow-xl': telaCompacta && menuAberto
+    }"
+    class="bg-gray-800 text-white flex flex-col transition-all duration-300 ease-in-out overflow-hidden shrink-0">
 
     <!-- Container interno w-64 impedindo que os textos quebrem a linha durante a animação -->
     <div class="w-64 flex flex-col h-full">
-      <div class="p-6 text-center border-b border-gray-700">
+      <div class="p-6 text-center border-b border-gray-700 relative">
         <h2 class="text-2xl font-bold">GINTech</h2>
         <p class="text-xs text-gray-400 mt-1">Procuradoria Geral do Estado</p>
+
+        @if (telaCompacta) {
+          <button type="button"
+                  (click)="fecharMenuEmTelaCompacta()"
+                  title="Fechar menu"
+                  class="absolute top-3 right-3 p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded-md transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        }
       </div>
 
       <nav class="flex-1 p-4 space-y-2">
-        <a routerLink="/painel" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
+        <a routerLink="/painel" routerLinkActive="bg-gray-700" (click)="fecharMenuEmTelaCompacta()" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
           Dashboard
         </a>
-        <a routerLink="/equipamentos" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
+        <a routerLink="/equipamentos" routerLinkActive="bg-gray-700" (click)="fecharMenuEmTelaCompacta()" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
           Equipamentos
         </a>
         @if (nivelAcesso === 'admin') {
-          <a routerLink="/logs" routerLinkActive="bg-gray-700" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
+          <a routerLink="/logs" routerLinkActive="bg-gray-700" (click)="fecharMenuEmTelaCompacta()" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
             Logs de Auditoria
           </a>
         }
@@ -42,11 +65,15 @@
   </aside>
 
   <!-- Área de Conteúdo Dinâmico -->
-  <main class="flex-1 overflow-y-auto p-8 flex flex-col">
+  <main class="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col">
 
     <!-- Botão de Ocultar/Mostrar Menu -->
     <div class="mb-2">
-      <button (click)="alternarMenu()" title="Ocultar/Mostrar Menu" class="p-2 -ml-2 text-gray-600 hover:bg-gray-200 hover:text-gray-900 rounded-md transition-colors inline-flex items-center justify-center">
+      <button type="button"
+              (click)="alternarMenu()"
+              [title]="menuAberto ? 'Ocultar menu lateral' : 'Mostrar menu lateral'"
+              [attr.aria-expanded]="menuAberto"
+              class="p-2 -ml-2 text-gray-600 hover:bg-gray-200 hover:text-gray-900 rounded-md transition-colors inline-flex items-center justify-center">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
         </svg>

@@ -21,6 +21,6 @@ class ItemMovimentacao extends Model
 
     public function equipamento()
     {
-        return $this->belongsTo(Equipamento::class, 'equipamento_id');
+        return $this->belongsTo(Equipamento::class, 'equipamento_id')->withTrashed();
     }
 }

@@ -230,8 +230,8 @@ class EquipamentoController extends Controller
         }
     }
 
-    // 5. APAGAR UM EQUIPAMENTO
-    public function destroy($id)
+    // 5. EXCLUIR UM EQUIPAMENTO (SOFT DELETE COM HISTÓRICO)
+    public function destroy(Request $request, $id)
     {
         $equipamento = Equipamento::find($id);
 
@@ -239,10 +239,117 @@ class EquipamentoController extends Controller
             return response()->json(['message' => 'Equipamento não encontrado.'], 404);
         }
 
-        $equipamento->delete();
+        $dados = $request->validate([
+            'motivo' => 'nullable|string|max:1000',
+        ]);
 
-        return response()->json([
-            'message' => 'Equipamento removido com sucesso!'
-        ], 200);
+        DB::beginTransaction();
+        try {
+            $tipoExclusao = TipoMovimentacao::firstOrCreate(['nome' => 'Exclusão']);
+            $cadastradorId = $request->user()?->id ?? 1;
+            $agora = now();
+
+            $movimentacao = Movimentacao::create([
+                'tipo_movimentacao_id'  => $tipoExclusao->id,
+                'cadastrador_id'        => $cadastradorId,
+                'solicitante_id'        => null,
+                'setor_origem'          => $equipamento->setor,
+                'setor_destino'         => $equipamento->setor,
+                'status'                => 'Finalizado',
+                'status_anterior'       => $equipamento->status,
+                'status_novo'           => 'Excluído',
+                'motivo'                => !empty($dados['motivo'])
+                    ? trim($dados['motivo'])
+                    : 'Equipamento excluído do inventário (exclusão reversível).',
+                'data_disponibilizacao' => $agora->toDateString(),
+                'hora_disponibilizacao' => $agora->toTimeString(),
+                'data_entrega'          => $agora->toDateString(),
+                'hora_entrega'          => $agora->toTimeString(),
+            ]);
+
+            $movimentacao->itens()->create([
+                'equipamento_id' => $equipamento->id,
+                'quantidade'     => 1,
+            ]);
+
+            $equipamento->delete();
+
+            DB::commit();
+
+            return response()->json([
+                'message' => 'Equipamento excluído com sucesso! A exclusão pode ser revertida nos Logs de Auditoria.'
+            ], 200);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'message' => 'Erro ao excluir o equipamento e registrar o histórico.',
+                'erro' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    // 6. RESTAURAR UM EQUIPAMENTO EXCLUÍDO (REVERTER SOFT DELETE)
+    public function restore(Request $request, $id)
+    {
+        $equipamento = Equipamento::withTrashed()->find($id);
+
+        if (!$equipamento) {
+            return response()->json(['message' => 'Equipamento não encontrado.'], 404);
+        }
+
+        if (!$equipamento->trashed()) {
+            return response()->json(['message' => 'Este equipamento já está ativo no inventário.'], 422);
+        }
+
+        $dados = $request->validate([
+            'motivo' => 'nullable|string|max:1000',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            $equipamento->restore();
+
+            $tipoRestauracao = TipoMovimentacao::firstOrCreate(['nome' => 'Restauração']);
+            $cadastradorId = $request->user()?->id ?? 1;
+            $agora = now();
+
+            $movimentacao = Movimentacao::create([
+                'tipo_movimentacao_id'  => $tipoRestauracao->id,
+                'cadastrador_id'        => $cadastradorId,
+                'solicitante_id'        => null,
+                'setor_origem'          => $equipamento->setor,
+                'setor_destino'         => $equipamento->setor,
+                'status'                => 'Finalizado',
+                'status_anterior'       => 'Excluído',
+                'status_novo'           => $equipamento->status,
+                'motivo'                => !empty($dados['motivo'])
+                    ? trim($dados['motivo'])
+                    : 'Exclusão revertida pelo administrador.',
+                'data_disponibilizacao' => $agora->toDateString(),
+                'hora_disponibilizacao' => $agora->toTimeString(),
+                'data_entrega'          => $agora->toDateString(),
+                'hora_entrega'          => $agora->toTimeString(),
+            ]);
+
+            $movimentacao->itens()->create([
+                'equipamento_id' => $equipamento->id,
+                'quantidade'     => 1,
+            ]);
+
+            DB::commit();
+
+            return response()->json([
+                'message' => 'Equipamento restaurado com sucesso!',
+                'equipamento' => $equipamento->fresh(['organizacao', 'especificacao', 'monitores'])
+            ], 200);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'message' => 'Erro ao restaurar o equipamento.',
+                'erro' => $e->getMessage()
+            ], 500);
+        }
     }
 }

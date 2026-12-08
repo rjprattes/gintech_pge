@@ -1,16 +1,79 @@
 <div>
-  <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold text-gray-800">Gestão de Equipamentos</h1>
+  <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+    <h1 class="text-xl sm:text-2xl font-bold text-gray-800">Gestão de Equipamentos</h1>
 
-    @if (mensagemSucesso) {
-      <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-2 rounded-md text-sm font-medium flex items-center gap-2 shadow-sm">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-600">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+    <div class="flex flex-wrap items-center gap-2">
+      @if (!painelResumoAberto || telaCompactaResumo) {
+        <button type="button" (click)="abrirModal()"
+                class="bg-blue-600 text-white px-3 py-2 rounded-md hover:bg-blue-700 text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+          </svg>
+          <span>Novo Equipamento</span>
+        </button>
+
+        <button type="button" (click)="abrirMovimentacao()"
+                class="bg-emerald-600 text-white px-3 py-2 rounded-md hover:bg-emerald-700 text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+          </svg>
+          <span>Nova Movimentação</span>
+        </button>
+      }
+
+      <button type="button" (click)="alternarPainelResumo()"
+              [title]="painelResumoAberto ? 'Ocultar painel de resumo' : 'Mostrar painel de resumo'"
+              [attr.aria-expanded]="painelResumoAberto"
+              class="px-3 py-2 rounded-md border text-sm font-medium transition-colors inline-flex items-center gap-1.5"
+              [ngClass]="painelResumoAberto
+                ? 'bg-gray-100 border-gray-300 text-gray-800 hover:bg-gray-200'
+                : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
         </svg>
-        <span>{{ mensagemSucesso }}</span>
-      </div>
-    }
+        <span>{{ painelResumoAberto ? 'Ocultar resumo' : 'Mostrar resumo' }}</span>
+      </button>
+    </div>
   </div>
+
+  @if (mensagemSucesso) {
+    <div class="mb-4 bg-green-50 border border-green-200 text-green-800 px-4 py-2.5 rounded-md text-sm font-medium flex items-center gap-2 shadow-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-600 shrink-0">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+      </svg>
+      <span>{{ mensagemSucesso }}</span>
+    </div>
+  }
+
+  <!-- Resumo Compacto em Faixa (quando aberto manualmente em telas menores/divididas) -->
+  @if (painelResumoAberto && telaCompactaResumo) {
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
+      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-3.5">
+        <h3 class="text-xs font-medium text-gray-500">Total Registrado</h3>
+        <p class="text-2xl font-bold text-gray-800 mt-0.5">{{ totalGeral }}</p>
+      </div>
+
+      <div class="bg-white rounded-lg shadow-sm border border-green-200 p-3.5 border-l-4 border-l-green-500">
+        <h3 class="text-xs font-medium text-green-600">Operacionais</h3>
+        <p class="text-2xl font-bold text-gray-800 mt-0.5">{{ totalAtivos }}</p>
+      </div>
+
+      <div class="bg-white rounded-lg shadow-sm border border-yellow-200 p-3.5 border-l-4 border-l-yellow-500">
+        <h3 class="text-xs font-medium text-yellow-600">Em Manutenção</h3>
+        <p class="text-2xl font-bold text-gray-800 mt-0.5">{{ totalManutencao }}</p>
+      </div>
+
+      <div class="bg-white rounded-lg shadow-sm border border-blue-200 p-3.5 border-l-4 border-l-blue-500">
+        <h3 class="text-xs font-medium text-blue-600">Transferidos</h3>
+        <p class="text-2xl font-bold text-gray-800 mt-0.5">{{ totalTransferidos }}</p>
+      </div>
+
+      <div class="bg-white rounded-lg shadow-sm border border-red-200 p-3.5 border-l-4 border-l-red-500 col-span-2 sm:col-span-1">
+        <h3 class="text-xs font-medium text-red-600">Inativos</h3>
+        <p class="text-2xl font-bold text-gray-800 mt-0.5">{{ totalGeral - totalAtivos - totalManutencao - totalTransferidos }}</p>
+      </div>
+    </div>
+  }
 
   <div class="flex gap-6 items-start">
 
@@ -135,7 +198,7 @@
         </table>
 
         <!-- Paginação -->
-        <div class="bg-gray-50 px-4 py-3 border-t border-gray-200 flex items-center justify-between sm:px-6">
+        <div class="bg-gray-50 px-4 py-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 sm:px-6">
           <div class="flex items-center gap-2">
             <label class="text-sm text-gray-700">Mostrar</label>
             <select [(ngModel)]="itensPorPagina" (change)="mudarLimite()" class="border-gray-300 rounded-md text-sm py-1 pl-2 pr-6 focus:ring-blue-500 focus:border-blue-500">
@@ -166,49 +229,51 @@
       </div>
     </div>
 
-    <!-- Dashboard Lateral (Direita) -->
-    <div class="w-72 space-y-4 sticky top-6 h-fit shrink-0">
-      <div class="space-y-2.5">
-        <button (click)="abrirModal()" class="w-full bg-blue-600 text-white px-4 py-3 rounded-md hover:bg-blue-700 font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
-          </svg>
-          Novo Equipamento
-        </button>
+    <!-- Dashboard Lateral (Direita — telas largas) -->
+    @if (painelResumoAberto && !telaCompactaResumo) {
+      <div class="w-72 space-y-4 sticky top-6 h-fit shrink-0">
+        <div class="space-y-2.5">
+          <button (click)="abrirModal()" class="w-full bg-blue-600 text-white px-4 py-3 rounded-md hover:bg-blue-700 font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+            </svg>
+            Novo Equipamento
+          </button>
 
-        <button (click)="abrirMovimentacao()" class="w-full bg-emerald-600 text-white px-4 py-3 rounded-md hover:bg-emerald-700 font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-          </svg>
-          Nova Movimentação
-        </button>
-      </div>
+          <button (click)="abrirMovimentacao()" class="w-full bg-emerald-600 text-white px-4 py-3 rounded-md hover:bg-emerald-700 font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            Nova Movimentação
+          </button>
+        </div>
 
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
-        <h3 class="text-sm font-medium text-gray-500 mb-1">Total Registrado</h3>
-        <p class="text-3xl font-bold text-gray-800">{{ totalGeral }}</p>
-      </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+          <h3 class="text-sm font-medium text-gray-500 mb-1">Total Registrado</h3>
+          <p class="text-3xl font-bold text-gray-800">{{ totalGeral }}</p>
+        </div>
 
-      <div class="bg-white rounded-lg shadow-sm border border-green-200 p-5 border-l-4 border-l-green-500">
-        <h3 class="text-sm font-medium text-green-600 mb-1">Operacionais</h3>
-        <p class="text-3xl font-bold text-gray-800">{{ totalAtivos }}</p>
-      </div>
+        <div class="bg-white rounded-lg shadow-sm border border-green-200 p-5 border-l-4 border-l-green-500">
+          <h3 class="text-sm font-medium text-green-600 mb-1">Operacionais</h3>
+          <p class="text-3xl font-bold text-gray-800">{{ totalAtivos }}</p>
+        </div>
 
-      <div class="bg-white rounded-lg shadow-sm border border-yellow-200 p-5 border-l-4 border-l-yellow-500">
-        <h3 class="text-sm font-medium text-yellow-600 mb-1">Em Manutenção</h3>
-        <p class="text-3xl font-bold text-gray-800">{{ totalManutencao }}</p>
-      </div>
+        <div class="bg-white rounded-lg shadow-sm border border-yellow-200 p-5 border-l-4 border-l-yellow-500">
+          <h3 class="text-sm font-medium text-yellow-600 mb-1">Em Manutenção</h3>
+          <p class="text-3xl font-bold text-gray-800">{{ totalManutencao }}</p>
+        </div>
 
-      <div class="bg-white rounded-lg shadow-sm border border-blue-200 p-5 border-l-4 border-l-blue-500">
-        <h3 class="text-sm font-medium text-blue-600 mb-1">Transferidos</h3>
-        <p class="text-3xl font-bold text-gray-800">{{ totalTransferidos }}</p>
-      </div>
+        <div class="bg-white rounded-lg shadow-sm border border-blue-200 p-5 border-l-4 border-l-blue-500">
+          <h3 class="text-sm font-medium text-blue-600 mb-1">Transferidos</h3>
+          <p class="text-3xl font-bold text-gray-800">{{ totalTransferidos }}</p>
+        </div>
 
-      <div class="bg-white rounded-lg shadow-sm border border-red-200 p-5 border-l-4 border-l-red-500">
-        <h3 class="text-sm font-medium text-red-600 mb-1">Inativos</h3>
-        <p class="text-3xl font-bold text-gray-800">{{ totalGeral - totalAtivos - totalManutencao - totalTransferidos }}</p>
+        <div class="bg-white rounded-lg shadow-sm border border-red-200 p-5 border-l-4 border-l-red-500">
+          <h3 class="text-sm font-medium text-red-600 mb-1">Inativos</h3>
+          <p class="text-3xl font-bold text-gray-800">{{ totalGeral - totalAtivos - totalManutencao - totalTransferidos }}</p>
+        </div>
       </div>
-    </div>
+    }
   </div>
 
   <!-- MODAL: CRIAR / EDITAR DADOS CADASTRAIS -->
