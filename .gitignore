@@ -16,6 +16,12 @@ yarn-error.log
 /storage/logs/
 /bootstrap/cache/
 
+# Scripts locais de automação e planilhas/extrações de inventário
+/scripts/
+*.csv
+*.py
+/storage/app/inventario_consolidado.csv*
+
 # Arquivos de IDE e SO
 .idea/
 .vscode/

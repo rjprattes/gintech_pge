@@ -16,7 +16,8 @@ class ImportarInventario extends Command
 
     public function handle()
     {
-        $caminho = base_path($this->argument('arquivo'));
+        $caminhoArg = $this->argument('arquivo');
+        $caminho = $this->resolverCaminho($caminhoArg);
 
         if (!file_exists($caminho)) {
             $this->error("Arquivo não encontrado em: {$caminho}");
@@ -41,10 +42,21 @@ class ImportarInventario extends Command
         $cabecalho[0] = preg_replace('/^\xEF\xBB\xBF/', '', $cabecalho[0]);
         $cabecalho = array_map('trim', $cabecalho);
 
-        $importados = 0;
+        // Descobre dinamicamente todas as colunas Monitor_1, Monitor_2, ...
+        $colunasMonitores = [];
+        foreach ($cabecalho as $col) {
+            if (preg_match('/^Monitor_(\d+)$/i', $col, $m)) {
+                $colunasMonitores[(int) $m[1]] = $col;
+            }
+        }
+        ksort($colunasMonitores);
+
+        $criados = 0;
+        $atualizados = 0;
+        $ignoradosExcluidos = 0;
         $erros = 0;
 
-        $this->info("Iniciando importação...");
+        $this->info("Iniciando importação de: {$caminho}");
 
         while (($linha = fgetcsv($handle, 0, ';')) !== false) {
             if (count($linha) !== count($cabecalho)) {
@@ -70,19 +82,41 @@ class ImportarInventario extends Command
                 $nome = $fabricanteModelo ?: $hostname;
                 $patrimonio = $this->extrairPatrimonio($hostname);
 
-                // 2. Cria ou atualiza o Equipamento usando o hostname como chave única
-                $equipamento = Equipamento::updateOrCreate(
-                    ['hostname' => $hostname],
-                    [
-                        'nome'           => $nome,
-                        'numero_serie'   => $serial,
-                        'tipo'           => $tipo,
-                        'status'         => 'Ativo',
-                        'setor'          => $setor,
-                        'numero_patrimonio'     => $patrimonio,
-                        'organizacao_id' => 1,
-                    ]
-                );
+                // 2. Busca incluindo registros com SoftDelete para evitar conflito de UNIQUE(hostname)
+                $equipamento = Equipamento::withTrashed()
+                    ->where('hostname', $hostname)
+                    ->first();
+
+                if ($equipamento && $equipamento->trashed()) {
+                    // Respeita a exclusão lógica realizada por um administrador
+                    DB::rollBack();
+                    $ignoradosExcluidos++;
+                    continue;
+                }
+
+                if ($equipamento) {
+                    // Atualiza dados técnicos/cadastrais preservando status, setor e patrimônio já definidos manualmente
+                    $equipamento->update([
+                        'nome'              => $nome,
+                        'numero_serie'      => $serial ?: $equipamento->numero_serie,
+                        'tipo'              => $tipo,
+                        'setor'             => $equipamento->setor ?: $setor,
+                        'numero_patrimonio' => $equipamento->numero_patrimonio ?: $patrimonio,
+                    ]);
+                    $atualizados++;
+                } else {
+                    $equipamento = Equipamento::create([
+                        'hostname'          => $hostname,
+                        'nome'              => $nome,
+                        'numero_serie'      => $serial,
+                        'tipo'              => $tipo,
+                        'status'            => 'Ativo',
+                        'setor'             => $setor,
+                        'numero_patrimonio' => $patrimonio,
+                        'organizacao_id'    => 1,
+                    ]);
+                    $criados++;
+                }
 
                 // 3. Cria ou atualiza as Especificações Técnicas (1:1)
                 EquipamentoEspecificacao::updateOrCreate(
@@ -109,7 +143,7 @@ class ImportarInventario extends Command
                 // 4. Atualiza os Monitores (limpa os antigos da máquina e insere os válidos da coleta)
                 $equipamento->monitores()->delete();
 
-                foreach ([1 => 'Monitor_1', 2 => 'Monitor_2', 3 => 'Monitor_3'] as $posicao => $coluna) {
+                foreach ($colunasMonitores as $posicao => $coluna) {
                     $rawMonitor = $row[$coluna] ?? '';
                     if ($this->monitorValido($rawMonitor)) {
                         $parsed = $this->parseMonitor($rawMonitor);
@@ -125,7 +159,6 @@ class ImportarInventario extends Command
                 }
 
                 DB::commit();
-                $importados++;
             } catch (\Exception $e) {
                 DB::rollBack();
                 $erros++;
@@ -135,8 +168,21 @@ class ImportarInventario extends Command
 
         fclose($handle);
 
-        $this->info("Importação concluída! Máquinas processadas: {$importados} | Erros: {$erros}");
+        $this->info(
+            "Importação concluída! Novos: {$criados} | Atualizados: {$atualizados} | Ignorados (excluídos): {$ignoradosExcluidos} | Erros: {$erros}"
+        );
+
         return Command::SUCCESS;
+    }
+
+    private function resolverCaminho(string $caminho): string
+    {
+        // Aceita tanto caminho absoluto (Windows/UNC/Unix) quanto relativo à raiz do projeto
+        if (preg_match('/^([a-zA-Z]:[\\\\\/]|[\\\\\/]{2}|\/)/', $caminho)) {
+            return $caminho;
+        }
+
+        return base_path($caminho);
     }
 
     private function limparValor(?string $valor): ?string
@@ -219,6 +265,7 @@ class ImportarInventario extends Command
 
         return $resultado;
     }
+
     private function extrairPatrimonio(string $hostname): ?string
     {
         if (preg_match('/(\d{4,5})$/', trim($hostname), $matches)) {
