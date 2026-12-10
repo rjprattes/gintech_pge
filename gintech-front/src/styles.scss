@@ -2,6 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tema Padrão: GIN PGE (Azul Marinho Institucional escuro #0B2545 / #13355E + Rosa Sóbrio #B55C6B) */
+:root {
+  --pge-navy: 11 37 69;           /* #0B2545 - Sidebar azul marinho escuro */
+  --pge-navy-light: 19 53 94;     /* #13355E - Cabeçalho e hover sidebar */
+  --pge-primary: 0 82 155;        /* #00529B - Botões e ações principais */
+  --pge-primary-dark: 0 59 113;   /* #003B71 - Hover botões */
+  --pge-thead: 19 53 94;          /* #13355E - Cabeçalho de tabelas e modais */
+  --pge-rose: 181 92 107;         /* #B55C6B - Faixa e cabeçalhos de seção (tom sóbrio) */
+  --pge-rose-dark: 150 70 84;     /* #964654 - Destaque/hover rosa escuro */
+  --pge-rose-soft: 252 243 245;   /* #FCF3F5 - Fundo suave rosado */
+  --pge-accent: 181 92 107;       /* #B55C6B */
+  --pge-soft: 234 242 250;        /* #EAF2FA */
+  --pge-bg: 244 246 249;          /* #F4F6F9 */
+  --pge-border: 220 227 236;      /* #DCE3EC */
+  --pge-ink: 43 43 43;            /* #2B2B2B */
+}
+
+/* Tema Alternativo: Bandeira do Espírito Santo (Azul #0072BC / #0089A8, Branco e Rosa #D06774 / #F49AC1) */
+html[data-tema='es'] {
+  --pge-navy: 0 107 132;          /* #006B84 */
+  --pge-navy-light: 0 137 168;    /* #0089A8 */
+  --pge-primary: 0 114 188;       /* #0072BC */
+  --pge-primary-dark: 0 86 145;   /* #005691 */
+  --pge-thead: 46 107 134;        /* #2E6B86 */
+  --pge-rose: 208 103 116;        /* #D06774 */
+  --pge-rose-dark: 181 92 107;    /* #B55C6B */
+  --pge-rose-soft: 255 245 247;   /* #FFF5F7 */
+  --pge-accent: 244 154 193;      /* #F49AC1 */
+  --pge-soft: 230 244 248;        /* #E6F4F8 */
+  --pge-bg: 245 247 249;          /* #F5F7F9 */
+  --pge-border: 217 229 242;      /* #D9E5F2 */
+  --pge-ink: 43 43 43;            /* #2B2B2B */
+}
+
 body {
-    @apply bg-gray-50 text-gray-800;
+  @apply bg-pge-bg text-pge-ink font-sans antialiased transition-colors duration-200;
+}
+
+/* Faixa institucional nas cores oficiais da Bandeira do Espírito Santo */
+.faixa-es {
+  background: linear-gradient(
+    90deg,
+    #0072BC 0%,
+    #0072BC 42%,
+    #FFFFFF 42%,
+    #FFFFFF 58%,
+    #F49AC1 58%,
+    #F49AC1 100%
+  );
 }

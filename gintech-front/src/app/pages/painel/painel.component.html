@@ -2,7 +2,7 @@
   <!-- Cabeçalho -->
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-xl sm:text-2xl font-bold text-gray-800">
+      <h1 class="text-xl sm:text-2xl font-bold text-pge-navy">
         Olá, {{ funcionario?.nome || 'Usuário' }}
       </h1>
       <p class="text-sm text-gray-500 mt-0.5">
@@ -22,7 +22,7 @@
       </button>
 
       <a routerLink="/equipamentos"
-         class="px-3.5 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
+         class="px-3.5 py-2 bg-pge-primary text-white hover:bg-pge-primaryDark rounded-md text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
         <span>Gerenciar Equipamentos</span>
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-4 h-4">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
@@ -71,12 +71,13 @@
   </div>
 
   <!-- Barra Visual de Distribuição por Status -->
-  <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <h2 class="text-sm font-semibold text-gray-800">Distribuição da Frota por Status</h2>
-      <span class="text-xs text-gray-500">{{ resumo.total }} equipamentos cadastrados</span>
+  <div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-hidden">
+    <div class="bg-pge-rose text-white px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wide">Distribuição da Frota por Status</h2>
+      <span class="text-xs text-white/90">{{ resumo.total }} equipamentos cadastrados</span>
     </div>
 
+    <div class="p-5">
     @if (resumo.total > 0) {
       <div class="w-full h-3.5 bg-gray-100 rounded-full overflow-hidden flex">
         @if (resumo.ativos > 0) {
@@ -122,6 +123,7 @@
     } @else {
       <p class="text-sm text-gray-400">Nenhum equipamento registrado até o momento.</p>
     }
+    </div>
   </div>
 
   <!-- Grid Principal: Detalhamento (Esquerda) + Últimas Movimentações (Direita) -->
@@ -131,9 +133,12 @@
     <div class="lg:col-span-5 space-y-5">
 
       <!-- Equipamentos por Tipo -->
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
-        <h2 class="text-sm font-semibold text-gray-800 mb-4">Equipamentos por Tipo</h2>
+      <div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-hidden">
+        <div class="bg-pge-thead text-white px-5 py-2.5">
+          <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wide">Equipamentos por Tipo</h2>
+        </div>
 
+        <div class="p-5">
         @if (porTipo.length > 0) {
           <div class="space-y-3">
             @for (item of porTipo; track item.tipo) {
@@ -143,7 +148,7 @@
                   <span class="text-gray-500 font-mono shrink-0">{{ item.total }} ({{ percentual(item.total) }}%)</span>
                 </div>
                 <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div class="h-full bg-blue-600 rounded-full transition-all duration-300"
+                  <div class="h-full bg-pge-navyLight rounded-full transition-all duration-300"
                        [style.width.%]="larguraBarra(item.total, resumo.total)"></div>
                 </div>
               </div>
@@ -152,15 +157,17 @@
         } @else {
           <p class="text-xs text-gray-400">Sem dados de tipos cadastrados.</p>
         }
+        </div>
       </div>
 
       <!-- Principais Setores -->
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm font-semibold text-gray-800">Principais Setores</h2>
-          <span class="text-xs text-gray-400">Top {{ topSetores.length }}</span>
+      <div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-hidden">
+        <div class="bg-pge-rose text-white px-5 py-2.5 flex items-center justify-between">
+          <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wide">Principais Setores</h2>
+          <span class="text-xs text-white/90">Top {{ topSetores.length }}</span>
         </div>
 
+        <div class="p-5">
         @if (topSetores.length > 0) {
           <div class="space-y-3">
             @for (item of topSetores; track item.setor) {
@@ -170,7 +177,7 @@
                   <span class="text-gray-500 font-mono shrink-0">{{ item.total }}</span>
                 </div>
                 <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div class="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                  <div class="h-full bg-pge-rose rounded-full transition-all duration-300"
                        [style.width.%]="larguraBarra(item.total, maiorSetorTotal)"></div>
                 </div>
               </div>
@@ -179,19 +186,20 @@
         } @else {
           <p class="text-xs text-gray-400">Sem setores vinculados até o momento.</p>
         }
+        </div>
       </div>
     </div>
 
     <!-- Coluna Direita: Feed Resumido de Últimas Movimentações -->
-    <div class="lg:col-span-7 bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-      <div class="px-5 py-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+    <div class="lg:col-span-7 bg-white rounded-lg shadow-sm border border-pge-border overflow-hidden">
+      <div class="bg-pge-thead text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-sm font-semibold text-gray-800">Últimas Movimentações</h2>
-          <p class="text-xs text-gray-500 mt-0.5">Registro resumido das atividades recentes no inventário.</p>
+          <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wide">Últimas Movimentações</h2>
+          <p class="text-[11px] text-white/80 mt-0.5">Registro resumido das atividades recentes no inventário.</p>
         </div>
 
         @if (nivelAcesso === 'admin') {
-          <a routerLink="/logs" class="text-xs font-medium text-blue-600 hover:text-blue-800 transition-colors">
+          <a routerLink="/logs" class="text-xs font-medium text-white bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded transition-colors">
             Ver auditoria completa →
           </a>
         }

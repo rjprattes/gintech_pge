@@ -1,84 +1,264 @@
-<div class="relative flex h-screen bg-gray-100 overflow-hidden">
-  <!-- Backdrop para telas menores/divididas -->
+<div class="relative flex h-screen bg-pge-bg overflow-hidden">
+  <!-- Backdrop quando o menu expande sobre o conteúdo em telas compactas -->
   @if (telaCompacta && menuAberto) {
     <div (click)="fecharMenuEmTelaCompacta()"
-         class="fixed inset-0 bg-black/50 z-30 transition-opacity">
+         class="fixed inset-0 bg-pge-navy/55 backdrop-blur-[1px] z-30 transition-opacity">
     </div>
   }
 
-  <!-- Menu Lateral (Sidebar) -->
+  <!-- Espaçador fixo quando o menu abre como drawer em tela compacta (evita pulo do conteúdo) -->
+  @if (telaCompacta && menuAberto) {
+    <div class="w-[72px] shrink-0"></div>
+  }
+
+  <!-- Menu Lateral (Sidebar com recolhimento parcial: expandido w-64 | recolhido w-[72px] com Brasão + ícones) -->
   <aside
     [ngClass]="{
       'w-64': menuAberto,
-      'w-0': !menuAberto,
-      'fixed inset-y-0 left-0 z-40': telaCompacta,
-      'shadow-xl': telaCompacta && menuAberto
+      'w-[72px]': !menuAberto,
+      'fixed inset-y-0 left-0 z-40 shadow-2xl': telaCompacta && menuAberto
     }"
-    class="bg-gray-800 text-white flex flex-col transition-all duration-300 ease-in-out overflow-hidden shrink-0">
+    class="bg-pge-navy text-white flex flex-col transition-all duration-300 ease-in-out overflow-hidden shrink-0 border-r border-white/10">
 
-    <!-- Container interno w-64 impedindo que os textos quebrem a linha durante a animação -->
-    <div class="w-64 flex flex-col h-full">
-      <div class="p-6 text-center border-b border-gray-700 relative">
-        <h2 class="text-2xl font-bold">GINTech</h2>
-        <p class="text-xs text-gray-400 mt-1">Procuradoria Geral do Estado</p>
-
-        @if (telaCompacta) {
-          <button type="button"
-                  (click)="fecharMenuEmTelaCompacta()"
-                  title="Fechar menu"
-                  class="absolute top-3 right-3 p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded-md transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
-          </button>
+    <!-- Topo: Brasão sempre visível (centralizado quando recolhido) -->
+    <div class="border-b border-white/15 relative transition-all duration-300"
+         [ngClass]="menuAberto ? 'px-5 py-4' : 'px-2 py-4 flex justify-center'">
+      <a routerLink="/painel"
+         (click)="fecharMenuEmTelaCompacta()"
+         [title]="menuAberto ? 'GINTech — Página Inicial' : 'GINTech — PGE-ES'"
+         class="flex items-center transition-all"
+         [ngClass]="menuAberto ? 'gap-3' : 'justify-center'">
+        <img src="assets/brasao-es-branco.svg"
+             alt="Brasão do Espírito Santo"
+             class="shrink-0 object-contain transition-all duration-300"
+             [ngClass]="menuAberto ? 'h-11 w-auto' : 'h-10 w-auto'">
+        @if (menuAberto) {
+          <div class="min-w-0">
+            <h2 class="text-xl font-bold tracking-tight leading-none text-white">GINTech</h2>
+            <p class="text-[11px] text-white/80 mt-1 leading-tight whitespace-nowrap">Procuradoria-Geral do Estado</p>
+          </div>
         }
-      </div>
+      </a>
 
-      <nav class="flex-1 p-4 space-y-2">
-        <a routerLink="/painel" routerLinkActive="bg-gray-700" (click)="fecharMenuEmTelaCompacta()" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
-          Dashboard
-        </a>
-        <a routerLink="/equipamentos" routerLinkActive="bg-gray-700" (click)="fecharMenuEmTelaCompacta()" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
-          Equipamentos
-        </a>
-        @if (nivelAcesso === 'admin') {
-          <a routerLink="/logs" routerLinkActive="bg-gray-700" (click)="fecharMenuEmTelaCompacta()" class="block px-4 py-2 rounded-md hover:bg-gray-700 transition-colors">
-            Logs de Auditoria
-          </a>
+      @if (telaCompacta && menuAberto) {
+        <button type="button"
+                (click)="fecharMenuEmTelaCompacta()"
+                title="Recolher menu"
+                class="absolute top-3.5 right-3 p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-md transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      }
+    </div>
+
+    <!-- Navegação Principal -->
+    <nav class="flex-1 py-3.5 space-y-1.5" [ngClass]="menuAberto ? 'px-3.5' : 'px-2'">
+      @if (menuAberto) {
+        <div class="px-3 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/60">
+          Navegação
+        </div>
+      }
+
+      <a routerLink="/painel"
+         routerLinkActive="bg-pge-rose text-white shadow-sm"
+         (click)="fecharMenuEmTelaCompacta()"
+         title="Dashboard"
+         class="flex items-center rounded-md text-sm font-medium text-white/90 hover:bg-pge-navyLight hover:text-white transition-colors"
+         [ngClass]="menuAberto ? 'gap-2.5 px-3.5 py-2.5' : 'justify-center py-2.5 px-2'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.65" stroke="currentColor" class="w-5 h-5 shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+        </svg>
+        @if (menuAberto) {
+          <span class="whitespace-nowrap">Dashboard</span>
         }
-      </nav>
+      </a>
 
-      <div class="p-4 border-t border-gray-700 space-y-3">
+      <a routerLink="/equipamentos"
+         routerLinkActive="bg-pge-rose text-white shadow-sm"
+         (click)="fecharMenuEmTelaCompacta()"
+         title="Equipamentos"
+         class="flex items-center rounded-md text-sm font-medium text-white/90 hover:bg-pge-navyLight hover:text-white transition-colors"
+         [ngClass]="menuAberto ? 'gap-2.5 px-3.5 py-2.5' : 'justify-center py-2.5 px-2'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.65" stroke="currentColor" class="w-5 h-5 shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" />
+        </svg>
+        @if (menuAberto) {
+          <span class="whitespace-nowrap">Equipamentos</span>
+        }
+      </a>
+
+      @if (nivelAcesso === 'admin') {
+        @if (menuAberto) {
+          <div class="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/60">
+            Gestão &amp; Auditoria
+          </div>
+        } @else {
+          <div class="my-2.5 mx-2 border-t border-white/15"></div>
+        }
+
+        <a routerLink="/logs"
+           routerLinkActive="bg-pge-rose text-white shadow-sm"
+           (click)="fecharMenuEmTelaCompacta()"
+           title="Logs de Auditoria"
+           class="flex items-center rounded-md text-sm font-medium text-white/90 hover:bg-pge-navyLight hover:text-white transition-colors"
+           [ngClass]="menuAberto ? 'gap-2.5 px-3.5 py-2.5' : 'justify-center py-2.5 px-2'">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.65" stroke="currentColor" class="w-5 h-5 shrink-0">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+          </svg>
+          @if (menuAberto) {
+            <span class="whitespace-nowrap">Logs de Auditoria</span>
+          }
+        </a>
+
+        <a routerLink="/admin"
+           routerLinkActive="bg-pge-rose text-white shadow-sm"
+           (click)="fecharMenuEmTelaCompacta()"
+           title="Administração"
+           class="flex items-center rounded-md text-sm font-medium text-white/90 hover:bg-pge-navyLight hover:text-white transition-colors"
+           [ngClass]="menuAberto ? 'gap-2.5 px-3.5 py-2.5' : 'justify-center py-2.5 px-2'">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.65" stroke="currentColor" class="w-5 h-5 shrink-0">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+          </svg>
+          @if (menuAberto) {
+            <span class="whitespace-nowrap">Administração</span>
+          }
+        </a>
+      }
+    </nav>
+
+    <!-- Rodapé do Usuário -->
+    <div class="border-t border-white/15 bg-black/10 space-y-2.5" [ngClass]="menuAberto ? 'p-4' : 'p-2.5 flex flex-col items-center'">
+      @if (menuAberto) {
         <div class="px-2">
           <div class="text-sm font-medium text-white truncate">{{ nomeUsuario }}</div>
           <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-medium"
-                [ngClass]="nivelAcesso === 'admin' ? 'bg-blue-500/20 text-blue-300' : 'bg-emerald-500/20 text-emerald-300'">
+                [ngClass]="nivelAcesso === 'admin'
+                  ? 'bg-pge-rose/35 text-white border border-white/25'
+                  : 'bg-white/15 text-white border border-white/25'">
             {{ nivelAcesso === 'admin' ? 'Administrador' : 'Operador' }}
           </span>
         </div>
+      } @else {
+        <div [title]="nomeUsuario + ' (' + (nivelAcesso === 'admin' ? 'Administrador' : 'Operador') + ')'"
+             class="w-9 h-9 rounded-full bg-white/15 border border-white/40 flex items-center justify-center text-xs font-bold text-white select-none">
+          {{ iniciaisUsuario }}
+        </div>
+      }
 
-        <button (click)="sair()" class="w-full text-left px-4 py-2 text-red-400 hover:text-red-300 hover:bg-gray-700 rounded-md transition-colors">
-          Sair do Sistema
-        </button>
-      </div>
+      <button (click)="sair()"
+              title="Sair do Sistema"
+              class="flex items-center text-sm text-rose-100 hover:text-white hover:bg-pge-roseDark/60 rounded-md transition-colors"
+              [ngClass]="menuAberto ? 'w-full gap-2 px-3 py-2' : 'justify-center p-2.5 w-full'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.65" stroke="currentColor" class="w-5 h-5 shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+        </svg>
+        @if (menuAberto) {
+          <span class="whitespace-nowrap">Sair do Sistema</span>
+        }
+      </button>
     </div>
   </aside>
 
-  <!-- Área de Conteúdo Dinâmico -->
-  <main class="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col">
-
-    <!-- Botão de Ocultar/Mostrar Menu -->
-    <div class="mb-2">
-      <button type="button"
-              (click)="alternarMenu()"
-              [title]="menuAberto ? 'Ocultar menu lateral' : 'Mostrar menu lateral'"
-              [attr.aria-expanded]="menuAberto"
-              class="p-2 -ml-2 text-gray-600 hover:bg-gray-200 hover:text-gray-900 rounded-md transition-colors inline-flex items-center justify-center">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-        </svg>
-      </button>
+  <!-- Área Principal (Cabeçalho Intranet PGE + Faixa Rosa + Conteúdo + Rodapé) -->
+  <div class="relative flex-1 min-w-0 flex flex-col overflow-hidden">
+    <!-- Marca d'água institucional do Brasão do ES no plano de fundo -->
+    <div aria-hidden="true"
+         class="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-0">
+      <img src="assets/brasao-es-colorido.svg"
+           alt=""
+           class="w-[460px] sm:w-[540px] max-w-[75%] h-auto opacity-[0.055] translate-y-6">
     </div>
-    <router-outlet></router-outlet>
-  </main>
+
+    <!-- Cabeçalho Institucional (inspirado na Intranet PGE: Teal #0089A8 + Assinatura Branca à direita) -->
+    <header class="relative z-10 bg-pge-navyLight text-white px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 shrink-0 shadow-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button"
+                (click)="alternarMenu()"
+                [title]="menuAberto ? 'Recolher menu para ícones' : 'Expandir menu lateral'"
+                [attr.aria-expanded]="menuAberto"
+                class="p-2 -ml-1 text-white/90 hover:text-white hover:bg-white/15 rounded-md transition-colors inline-flex items-center justify-center shrink-0">
+          @if (menuAberto) {
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
+            </svg>
+          } @else {
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+          }
+        </button>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-base sm:text-lg font-bold text-white tracking-tight">GINTech PGE</span>
+            <span class="hidden md:inline-block text-[11px] px-2 py-0.5 rounded bg-white/15 text-white font-medium border border-white/20">
+              Gerência de Informática (GIN)
+            </span>
+          </div>
+          <p class="text-[11px] text-white/80 truncate hidden sm:block">
+            Gestão de Inventário de TI e Movimentações
+          </p>
+        </div>
+      </div>
+
+      <!-- Direita: Assinatura Oficial Branca (padrão Intranet PGE) -->
+      <div class="hidden md:block shrink-0">
+        <app-assinatura-institucional orientacao="horizontal" tema="escuro" tamanho="sm" [mostrarOrgao]="true" />
+      </div>
+    </header>
+
+    <!-- Sub-barra Rosa Institucional -->
+    <div class="relative z-10 bg-pge-rose text-white px-4 sm:px-6 py-1.5 flex items-center justify-between gap-3 shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.08)]">
+      <div class="text-xs italic font-medium text-white/95 truncate">
+        Procuradoria-Geral do Estado do Espírito Santo • Gerência de Informática (GIN)
+      </div>
+
+      <!-- Alternador de Paleta (GIN PGE ↔ Bandeira ES) -->
+      <div class="inline-flex items-center bg-black/15 rounded-full p-0.5 text-[11px] shrink-0"
+           role="group"
+           aria-label="Alternar paleta institucional">
+        <button type="button"
+                (click)="alternarTema('pge')"
+                title="Paleta GIN PGE (Azul Marinho Escuro & Rosa Sóbrio)"
+                class="px-2.5 py-0.5 rounded-full font-medium transition-all inline-flex items-center gap-1.5"
+                [ngClass]="temaAtual === 'pge'
+                  ? 'bg-white text-pge-navy shadow-sm'
+                  : 'text-white/90 hover:text-white'">
+          <span class="inline-flex items-center -space-x-0.5">
+            <span class="w-2 h-2 rounded-full bg-[#0B2545]"></span>
+            <span class="w-2 h-2 rounded-full bg-[#B55C6B] border border-white"></span>
+          </span>
+          <span>GIN PGE</span>
+        </button>
+
+        <button type="button"
+                (click)="alternarTema('es')"
+                title="Paleta Bandeira do Espírito Santo (Azul, Branco e Rosa)"
+                class="px-2.5 py-0.5 rounded-full font-medium transition-all inline-flex items-center gap-1.5"
+                [ngClass]="temaAtual === 'es'
+                  ? 'bg-white text-pge-primary shadow-sm'
+                  : 'text-white/90 hover:text-white'">
+          <span class="inline-flex items-center -space-x-0.5">
+            <span class="w-2 h-2 rounded-full bg-es-blue"></span>
+            <span class="w-2 h-2 rounded-full bg-es-pink border border-white"></span>
+          </span>
+          <span class="hidden sm:inline">Bandeira ES</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Conteúdo Dinâmico com Scroll -->
+    <main class="relative z-10 flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col">
+      <div class="flex-1">
+        <router-outlet></router-outlet>
+      </div>
+
+      <!-- Rodapé Institucional Discreto -->
+      <footer class="mt-10 pt-4 border-t border-pge-border text-[11px] text-gray-500 flex flex-wrap items-center justify-between gap-2">
+        <span>Procuradoria-Geral do Estado do Espírito Santo (PGE-ES) • Gerência de Informática (GIN)</span>
+        <span>Av. Nossa Senhora da Penha, 1590 — Barro Vermelho, Vitória - ES</span>
+      </footer>
+    </main>
+  </div>
 </div>

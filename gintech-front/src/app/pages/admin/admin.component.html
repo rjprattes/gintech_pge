@@ -1,0 +1,839 @@
+<div class="space-y-5">
+  <!-- Cabeçalho -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold text-pge-navy">Painel de Administração</h1>
+      <p class="text-sm text-gray-500 mt-0.5">
+        Controle de usuários, acessos, sessões ativas e monitoramento completo de movimentações e solicitações.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button"
+              (click)="atualizarTudo()"
+              class="px-3 py-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-md text-sm font-medium transition-colors inline-flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+        <span>Atualizar</span>
+      </button>
+
+      <button type="button"
+              (click)="abrirModalNovoUsuario()"
+              class="px-4 py-2 bg-pge-primary text-white hover:bg-pge-primaryDark rounded-md text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+        </svg>
+        <span>Novo Usuário</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Alertas -->
+  @if (mensagemSucesso) {
+    <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-2.5 rounded-md text-sm font-medium flex items-center gap-2 shadow-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-600 shrink-0">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+      </svg>
+      <span>{{ mensagemSucesso }}</span>
+    </div>
+  }
+
+  @if (mensagemErro) {
+    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-2.5 rounded-md text-sm font-medium flex items-center justify-between gap-2 shadow-sm">
+      <span>{{ mensagemErro }}</span>
+      <button type="button" (click)="mensagemErro = ''" class="text-red-500 hover:text-red-700 font-bold px-1">&times;</button>
+    </div>
+  }
+
+  <!-- Cards KPIs de Controle -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-5 border-l-4 border-l-blue-500">
+      <h3 class="text-xs sm:text-sm font-medium text-gray-500">Acessos Cadastrados</h3>
+      <p class="text-2xl sm:text-3xl font-bold text-gray-800 mt-1">{{ resumo.total_usuarios }}</p>
+      <p class="text-xs text-gray-500 mt-1">
+        <span class="text-green-600 font-medium">{{ resumo.ativos }} ativos</span>
+        @if (resumo.bloqueados_inativos > 0) {
+          <span> • <span class="text-red-600 font-medium">{{ resumo.bloqueados_inativos }} inativos/bloq.</span></span>
+        }
+      </p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-5 border-l-4 border-l-indigo-500">
+      <h3 class="text-xs sm:text-sm font-medium text-gray-500">Perfis</h3>
+      <p class="text-2xl sm:text-3xl font-bold text-gray-800 mt-1">{{ resumo.admins }} / {{ resumo.operadores }}</p>
+      <p class="text-xs text-gray-500 mt-1">Admins / Operadores</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-5 border-l-4 border-l-emerald-500">
+      <h3 class="text-xs sm:text-sm font-medium text-gray-500">Sessões Ativas</h3>
+      <p class="text-2xl sm:text-3xl font-bold text-gray-800 mt-1">{{ resumo.sessoes_ativas }}</p>
+      <p class="text-xs text-gray-500 mt-1">Tokens conectados no momento</p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-5 border-l-4 border-l-amber-500">
+      <h3 class="text-xs sm:text-sm font-medium text-gray-500">Ações (30 dias)</h3>
+      <p class="text-2xl sm:text-3xl font-bold text-gray-800 mt-1">{{ resumo.acoes_30_dias }}</p>
+      <p class="text-xs text-gray-500 mt-1">Movimentações e registros</p>
+    </div>
+  </div>
+
+  <!-- Navegação por Abas -->
+  <div class="border-b border-gray-200">
+    <nav class="flex gap-6 -mb-px">
+      <button type="button"
+              (click)="trocarAba('usuarios')"
+              class="py-3 px-1 border-b-2 text-sm font-medium transition-colors inline-flex items-center gap-2"
+              [ngClass]="abaAtiva === 'usuarios'
+                ? 'border-pge-primary text-pge-primary'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+        </svg>
+        <span>Usuários &amp; Acessos</span>
+      </button>
+
+      <button type="button"
+              (click)="trocarAba('atividades')"
+              class="py-3 px-1 border-b-2 text-sm font-medium transition-colors inline-flex items-center gap-2"
+              [ngClass]="abaAtiva === 'atividades'
+                ? 'border-pge-primary text-pge-primary'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" />
+        </svg>
+        <span>Atividades &amp; Solicitações</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ================= ABA 1: USUÁRIOS & ACESSOS ================= -->
+  @if (abaAtiva === 'usuarios') {
+    <div class="space-y-4">
+      <!-- Filtros de Usuários -->
+      <div class="bg-white px-4 py-3.5 rounded-lg shadow-sm border border-gray-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <div class="lg:col-span-5">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Buscar Usuário</label>
+          <input type="text"
+                 [(ngModel)]="filtrosUsuarios.busca"
+                 (keyup.enter)="carregarUsuarios()"
+                 placeholder="Nome, CPF ou e-mail..."
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Nível de Acesso</label>
+          <select [(ngModel)]="filtrosUsuarios.nivel_acesso" (change)="carregarUsuarios()"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos</option>
+            <option value="admin">Administrador</option>
+            <option value="operador">Operador</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Situação</label>
+          <select [(ngModel)]="filtrosUsuarios.situacao" (change)="carregarUsuarios()"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todas</option>
+            <option value="ativo">Ativo</option>
+            <option value="bloqueado">Bloqueado</option>
+            <option value="inativo">Inativo</option>
+            <option value="admitido">Admitido</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-3 flex gap-2">
+          <button type="button" (click)="carregarUsuarios()"
+                  class="flex-1 px-3 py-2 bg-pge-primary text-white rounded-md text-sm font-medium hover:bg-pge-primaryDark transition-colors">
+            Filtrar
+          </button>
+          <button type="button" (click)="limparFiltrosUsuarios()"
+                  class="flex-1 px-3 py-2 text-gray-600 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors">
+            Limpar
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabela de Usuários -->
+      <div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-x-auto">
+        <div class="bg-pge-rose text-white px-4 py-2.5 flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wide">Usuários &amp; Acessos Cadastrados</span>
+          <span class="text-xs text-white/90">{{ usuarios.length }} exibido(s)</span>
+        </div>
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="bg-pge-thead text-white text-xs uppercase tracking-wider">
+              <th class="px-4 py-3 font-semibold">Usuário</th>
+              <th class="px-4 py-3 font-semibold">CPF</th>
+              <th class="px-4 py-3 font-semibold">Perfil</th>
+              <th class="px-4 py-3 font-semibold">Situação</th>
+              <th class="px-4 py-3 font-semibold">Atividade &amp; Sessões</th>
+              <th class="px-4 py-3 font-semibold text-center w-20">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 text-sm text-gray-800">
+            @for (u of usuarios; track u.id) {
+              <tr class="hover:bg-gray-50 transition-colors">
+                <td class="px-4 py-3.5">
+                  <div class="flex items-center gap-2">
+                    <span class="font-medium text-gray-900">{{ u.nome }}</span>
+                    @if (u.id === usuarioLogadoId) {
+                      <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-100 text-blue-700">Você</span>
+                    }
+                  </div>
+                  <div class="text-xs text-gray-500">
+                    {{ u.email || 'Sem e-mail' }}
+                    @if (u.unidade?.nome) {
+                      <span> • {{ u.unidade.nome }}</span>
+                    }
+                  </div>
+                </td>
+
+                <td class="px-4 py-3.5 font-mono text-xs text-gray-700">
+                  {{ formatarCpf(u.cpf) }}
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                        [ngClass]="u.nivel_acesso === 'admin' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'">
+                    {{ u.nivel_acesso === 'admin' ? 'Administrador' : 'Operador' }}
+                  </span>
+                  <span class="ml-1.5 text-[11px] text-gray-400">{{ u.tipo_usuario }}</span>
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-medium capitalize"
+                        [ngClass]="{
+                          'bg-green-100 text-green-800': u.situacao === 'ativo',
+                          'bg-red-100 text-red-800': u.situacao === 'bloqueado',
+                          'bg-gray-100 text-gray-700': u.situacao === 'inativo',
+                          'bg-yellow-100 text-yellow-800': u.situacao === 'admitido'
+                        }">
+                    {{ u.situacao }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <div class="text-xs text-gray-800 font-medium">
+                    {{ u.total_acoes || 0 }} ação(ões) registrada(s)
+                    <span class="text-gray-400 font-normal">
+                      • {{ u.sessoes_ativas || 0 }} sessão(ões)
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-gray-500 mt-0.5">
+                    @if (u.ultimo_acesso) {
+                      Último acesso: {{ u.ultimo_acesso | date:'dd/MM/yyyy HH:mm' }}
+                    } @else if (u.ultima_acao) {
+                      Última ação: {{ u.ultima_acao | date:'dd/MM/yyyy HH:mm' }}
+                    } @else {
+                      Sem acesso registrado
+                    }
+                  </div>
+                </td>
+
+                <td class="px-4 py-3.5 text-center">
+                  <button type="button"
+                          (click)="alternarMenuUsuario(u, $event)"
+                          title="Gerenciar usuário"
+                          class="p-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-md transition-colors inline-flex items-center justify-center"
+                          [class.bg-gray-100]="menuAbertoUsuario?.id === u.id">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 18.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z" />
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="px-6 py-8 text-center text-gray-500">
+                  {{ carregandoUsuarios ? 'Carregando usuários...' : 'Nenhum usuário encontrado.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- ================= ABA 2: ATIVIDADES & SOLICITAÇÕES ================= -->
+  @if (abaAtiva === 'atividades') {
+    <div class="space-y-4">
+      <!-- Destaques de Controle Gerencial -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-pge-roseSoft rounded-lg shadow-sm border border-pge-border border-l-4 border-l-pge-rose p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark">Quem Mais Operou</h3>
+            <span class="text-[11px] text-gray-500">Clique para filtrar</span>
+          </div>
+          @if (topOperadores.length > 0) {
+            <div class="flex flex-wrap gap-2">
+              @for (op of topOperadores; track op.id) {
+                <button type="button"
+                        (click)="filtrarPorOperadorDestaque(op.id)"
+                        class="px-2.5 py-1.5 rounded-md border text-xs transition-colors inline-flex items-center gap-1.5"
+                        [ngClass]="filtrosAtividades.usuario_id === ('' + op.id)
+                          ? 'bg-blue-50 border-blue-400 text-blue-800 font-semibold'
+                          : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'">
+                  <span>{{ op.nome }}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-white border border-gray-200 font-mono text-[11px]">{{ op.total }}</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="text-xs text-gray-400">Nenhuma atividade registrada ainda.</p>
+          }
+        </div>
+
+        <div class="bg-pge-roseSoft rounded-lg shadow-sm border border-pge-border border-l-4 border-l-pge-thead p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-thead">Principais Solicitantes</h3>
+            <span class="text-[11px] text-gray-500">Clique para filtrar</span>
+          </div>
+          @if (topSolicitantes.length > 0) {
+            <div class="flex flex-wrap gap-2">
+              @for (sol of topSolicitantes; track sol.nome) {
+                <button type="button"
+                        (click)="filtrarPorSolicitanteDestaque(sol.nome)"
+                        class="px-2.5 py-1.5 rounded-md border text-xs transition-colors inline-flex items-center gap-1.5"
+                        [ngClass]="filtrosAtividades.solicitante === sol.nome
+                          ? 'bg-emerald-50 border-emerald-400 text-emerald-800 font-semibold'
+                          : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'">
+                  <span>{{ sol.nome }}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-white border border-gray-200 font-mono text-[11px]">{{ sol.total }}</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="text-xs text-gray-400">Nenhum solicitante registrado nas movimentações ainda.</p>
+          }
+        </div>
+      </div>
+
+      <!-- Barra de Filtros de Atividades -->
+      <div class="bg-white px-4 py-3.5 rounded-lg shadow-sm border border-gray-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Operador Responsável</label>
+          <select [(ngModel)]="filtrosAtividades.usuario_id" (change)="aplicarFiltrosAtividades()"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos os usuários</option>
+            @for (u of opcoesUsuariosFiltro; track u.id) {
+              <option [value]="u.id">{{ u.nome }} ({{ u.nivel_acesso === 'admin' ? 'Admin' : 'Operador' }})</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Solicitante</label>
+          <input type="text"
+                 [(ngModel)]="filtrosAtividades.solicitante"
+                 (keyup.enter)="aplicarFiltrosAtividades()"
+                 placeholder="Nome de quem solicitou..."
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Tipo de Ação</label>
+          <select [(ngModel)]="filtrosAtividades.tipo_id" (change)="aplicarFiltrosAtividades()"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos os tipos</option>
+            @for (t of opcoesTiposFiltro; track t.id) {
+              <option [value]="t.id">{{ t.nome }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Equipamento</label>
+          <input type="text"
+                 [(ngModel)]="filtrosAtividades.equipamento"
+                 (keyup.enter)="aplicarFiltrosAtividades()"
+                 placeholder="Hostname, modelo ou patrimônio..."
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Data Início</label>
+          <input type="date"
+                 [(ngModel)]="filtrosAtividades.data_inicio"
+                 (change)="aplicarFiltrosAtividades()"
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Data Fim</label>
+          <input type="date"
+                 [(ngModel)]="filtrosAtividades.data_fim"
+                 (change)="aplicarFiltrosAtividades()"
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="sm:col-span-2 flex gap-2">
+          <button type="button" (click)="aplicarFiltrosAtividades()"
+                  class="flex-1 px-4 py-2 bg-pge-primary text-white rounded-md text-sm font-medium hover:bg-pge-primaryDark transition-colors">
+            Filtrar Atividades
+          </button>
+          <button type="button" (click)="limparFiltrosAtividades()"
+                  class="flex-1 px-4 py-2 text-gray-600 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors">
+            Limpar Filtros
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabela Geral de Atividades -->
+      <div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-x-auto">
+        <div class="bg-pge-rose text-white px-4 py-2.5 flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wide">Atividades, Movimentações &amp; Solicitações</span>
+          <span class="text-xs text-white/90">{{ totalRegistrosAtividades }} registro(s)</span>
+        </div>
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-pge-thead text-white text-xs uppercase tracking-wider">
+              <th class="px-4 py-3 font-semibold whitespace-nowrap">Data / Hora</th>
+              <th class="px-4 py-3 font-semibold">Ação &amp; Detalhes</th>
+              <th class="px-4 py-3 font-semibold">Equipamento &amp; Setor</th>
+              <th class="px-4 py-3 font-semibold whitespace-nowrap">Solicitante</th>
+              <th class="px-4 py-3 font-semibold whitespace-nowrap">Executado por</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 text-sm text-gray-800">
+            @for (atv of atividades; track atv.id) {
+              <tr class="hover:bg-gray-50 transition-colors align-top">
+                <td class="px-4 py-3.5 whitespace-nowrap text-xs text-gray-500 font-mono">
+                  {{ atv.created_at | date:'dd/MM/yyyy HH:mm' }}
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold"
+                          [ngClass]="{
+                            'bg-blue-100 text-blue-800': atv.tipo?.nome === 'Transferência',
+                            'bg-yellow-100 text-yellow-800': atv.tipo?.nome === 'Manutenção',
+                            'bg-green-100 text-green-800': atv.tipo?.nome === 'Retorno / Reativação' || atv.tipo?.nome === 'Cadastro Inicial',
+                            'bg-emerald-100 text-emerald-800': atv.tipo?.nome === 'Restauração',
+                            'bg-red-100 text-red-800': atv.tipo?.nome === 'Baixa / Inativação' || atv.tipo?.nome === 'Exclusão',
+                            'bg-gray-100 text-gray-800': atv.tipo?.nome !== 'Transferência' && atv.tipo?.nome !== 'Manutenção' && atv.tipo?.nome !== 'Retorno / Reativação' && atv.tipo?.nome !== 'Cadastro Inicial' && atv.tipo?.nome !== 'Restauração' && atv.tipo?.nome !== 'Baixa / Inativação' && atv.tipo?.nome !== 'Exclusão'
+                          }">
+                      {{ atv.tipo?.nome || 'Registro' }}
+                    </span>
+
+                    @if (atv.categoria) {
+                      <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-[11px] font-medium">
+                        {{ atv.categoria }}
+                      </span>
+                    }
+                  </div>
+
+                  @if (atv.status_anterior || atv.status_novo) {
+                    <div class="text-[11px] text-gray-500 mt-1">
+                      Status: {{ atv.status_anterior || '—' }} → <span class="font-medium text-gray-700">{{ atv.status_novo || '—' }}</span>
+                    </div>
+                  }
+
+                  @if (atv.motivo) {
+                    <div class="text-xs text-gray-600 mt-1 max-w-md whitespace-pre-line">
+                      {{ atv.motivo }}
+                    </div>
+                  }
+                </td>
+
+                <td class="px-4 py-3.5">
+                  @for (item of atv.itens; track item.id) {
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-mono font-semibold text-gray-900 text-xs">
+                        {{ item.equipamento?.hostname || item.equipamento?.nome || ('#' + item.equipamento_id) }}
+                      </span>
+                      @if (item.equipamento?.numero_patrimonio) {
+                        <span class="text-[11px] font-mono text-gray-400">Patr: {{ item.equipamento.numero_patrimonio }}</span>
+                      }
+                      @if (item.equipamento?.deleted_at) {
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-red-100 text-red-700">Excluído</span>
+                      }
+                    </div>
+                  }
+                  @if (atv.setor_origem || atv.setor_destino) {
+                    <div class="text-xs text-gray-500 mt-1">
+                      @if (atv.setor_origem && atv.setor_destino && atv.setor_origem !== atv.setor_destino) {
+                        {{ atv.setor_origem }} → <span class="font-medium text-gray-700">{{ atv.setor_destino }}</span>
+                      } @else {
+                        Setor: {{ atv.setor_destino || atv.setor_origem }}
+                      }
+                    </div>
+                  }
+                </td>
+
+                <td class="px-4 py-3.5 text-xs text-gray-700 whitespace-nowrap">
+                  {{ atv.solicitante_nome || atv.solicitante?.nome || '—' }}
+                </td>
+
+                <td class="px-4 py-3.5 text-xs text-gray-700 whitespace-nowrap">
+                  <div class="font-medium text-gray-800">{{ atv.cadastrador?.nome || 'Sistema' }}</div>
+                  @if (atv.cadastrador?.nivel_acesso) {
+                    <div class="text-[11px] text-gray-400">
+                      {{ atv.cadastrador.nivel_acesso === 'admin' ? 'Administrador' : 'Operador' }}
+                    </div>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                  {{ carregandoAtividades ? 'Carregando atividades...' : 'Nenhuma atividade encontrada para os filtros aplicados.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <!-- Paginação Atividades -->
+        <div class="bg-gray-50 px-5 py-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs sm:text-sm text-gray-700">
+            Página <span class="font-medium">{{ paginaAtividades }}</span> de <span class="font-medium">{{ totalPaginasAtividades }}</span>
+            <span class="text-gray-400 ml-2">({{ totalRegistrosAtividades }} registro(s))</span>
+          </span>
+
+          <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm">
+            <button type="button"
+                    (click)="mudarPaginaAtividades(paginaAtividades - 1)"
+                    [disabled]="paginaAtividades <= 1"
+                    class="relative inline-flex items-center rounded-l-md px-3 py-1.5 text-gray-600 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium">
+              Anterior
+            </button>
+            <button type="button"
+                    (click)="mudarPaginaAtividades(paginaAtividades + 1)"
+                    [disabled]="paginaAtividades >= totalPaginasAtividades"
+                    class="relative inline-flex items-center rounded-r-md px-3 py-1.5 text-gray-600 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium">
+              Próxima
+            </button>
+          </nav>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ================= DROPDOWN FLUTUANTE DE AÇÕES DO USUÁRIO ================= -->
+  @if (menuAbertoUsuario) {
+    <div (click)="fecharMenuUsuario()" class="fixed inset-0 z-40"></div>
+    <div class="fixed z-50 w-60 bg-white rounded-lg shadow-lg border border-gray-200 py-1.5 text-sm"
+         [style.top.px]="menuPosicao.top"
+         [style.left.px]="menuPosicao.left">
+      <button type="button"
+              (click)="abrirHistoricoUsuario(menuAbertoUsuario); fecharMenuUsuario()"
+              class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2.5 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-indigo-600 shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <span>Ver Atividades</span>
+      </button>
+
+      <button type="button"
+              (click)="abrirModalEditarUsuario(menuAbertoUsuario); fecharMenuUsuario()"
+              class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2.5 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-blue-600 shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
+        </svg>
+        <span>Editar Usuário / Perfil</span>
+      </button>
+
+      <button type="button"
+              (click)="abrirModalSenha(menuAbertoUsuario); fecharMenuUsuario()"
+              class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-amber-50 hover:text-amber-800 flex items-center gap-2.5 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-amber-600 shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1 1 21.75 8.25Z" />
+        </svg>
+        <span>Redefinir Senha</span>
+      </button>
+
+      <div class="my-1 border-t border-gray-100"></div>
+
+      <button type="button"
+              (click)="encerrarSessoesUsuario(menuAbertoUsuario); fecharMenuUsuario()"
+              class="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-100 flex items-center gap-2.5 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-gray-500 shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+        </svg>
+        <span>Encerrar Sessões</span>
+      </button>
+
+      @if (menuAbertoUsuario.id !== usuarioLogadoId) {
+        <button type="button"
+                (click)="alternarBloqueioUsuario(menuAbertoUsuario); fecharMenuUsuario()"
+                class="w-full px-3.5 py-2 text-left flex items-center gap-2.5 transition-colors"
+                [ngClass]="menuAbertoUsuario.situacao === 'ativo'
+                  ? 'text-red-600 hover:bg-red-50'
+                  : 'text-emerald-700 hover:bg-emerald-50'">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 shrink-0">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636" />
+          </svg>
+          <span>{{ menuAbertoUsuario.situacao === 'ativo' ? 'Bloquear Acesso' : 'Reativar Acesso' }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  <!-- ================= MODAL: CRIAR / EDITAR USUÁRIO ================= -->
+  @if (mostrarModalUsuario) {
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 bg-pge-thead text-white flex justify-between items-center">
+          <h2 class="text-lg font-bold text-white">
+            {{ usuarioForm.id ? 'Editar Usuário / Acesso' : 'Novo Usuário de Acesso' }}
+          </h2>
+          <button type="button" (click)="fecharModalUsuario()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-4 text-sm">
+          @if (erroModalUsuario) {
+            <div class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-xs font-medium">
+              {{ erroModalUsuario }}
+            </div>
+          }
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium text-gray-700 mb-1">Nome Completo <span class="text-red-500">*</span></label>
+              <input type="text" [(ngModel)]="usuarioForm.nome" placeholder="Ex: João da Silva"
+                     class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">CPF (login) <span class="text-red-500">*</span></label>
+              <input type="text" [(ngModel)]="usuarioForm.cpf" placeholder="Apenas números (11 dígitos)" maxlength="14"
+                     class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">E-mail</label>
+              <input type="email" [(ngModel)]="usuarioForm.email" placeholder="nome@pge.es.gov.br"
+                     class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium text-gray-700 mb-1">Unidade <span class="text-red-500">*</span></label>
+              <select [(ngModel)]="usuarioForm.unidade_id"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                @for (un of unidades; track un.id) {
+                  <option [value]="un.id">{{ un.nome }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">Nível de Acesso <span class="text-red-500">*</span></label>
+              <select [(ngModel)]="usuarioForm.nivel_acesso"
+                      [disabled]="usuarioForm.id === usuarioLogadoId"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white disabled:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="operador">Operador (editar, cadastrar e movimentar)</option>
+                <option value="admin">Administrador (acesso total)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">Situação <span class="text-red-500">*</span></label>
+              <select [(ngModel)]="usuarioForm.situacao"
+                      [disabled]="usuarioForm.id === usuarioLogadoId"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white disabled:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ativo">Ativo (pode logar)</option>
+                <option value="bloqueado">Bloqueado</option>
+                <option value="inativo">Inativo</option>
+                <option value="admitido">Admitido</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">Vínculo / Tipo</label>
+              <select [(ngModel)]="usuarioForm.tipo_usuario"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="TI">TI / Suporte</option>
+                <option value="PGE">PGE</option>
+              </select>
+            </div>
+
+            @if (!usuarioForm.id) {
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">Senha Inicial <span class="text-red-500">*</span></label>
+                <input type="password" [(ngModel)]="usuarioForm.senha" placeholder="Mínimo 6 caracteres"
+                       class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
+          <button type="button" (click)="fecharModalUsuario()" [disabled]="salvandoUsuario"
+                  class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-md text-sm font-medium transition-colors">
+            Cancelar
+          </button>
+          <button type="button" (click)="salvarUsuario()" [disabled]="salvandoUsuario"
+                  class="px-5 py-2 bg-pge-primary text-white hover:bg-pge-primaryDark disabled:opacity-50 rounded-md text-sm font-medium transition-colors">
+            {{ salvandoUsuario ? 'Salvando...' : (usuarioForm.id ? 'Salvar Alterações' : 'Criar Acesso') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ================= MODAL: REDEFINIR SENHA ================= -->
+  @if (mostrarModalSenha && usuarioSenhaAlvo) {
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 bg-pge-thead text-white flex justify-between items-center">
+          <div>
+            <h2 class="text-lg font-bold text-white">Redefinir Senha</h2>
+            <p class="text-xs text-white/80">{{ usuarioSenhaAlvo.nome }} ({{ formatarCpf(usuarioSenhaAlvo.cpf) }})</p>
+          </div>
+          <button type="button" (click)="fecharModalSenha()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+        </div>
+
+        <div class="p-6 space-y-4 text-sm">
+          @if (erroModalSenha) {
+            <div class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-xs font-medium">
+              {{ erroModalSenha }}
+            </div>
+          }
+
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Nova Senha <span class="text-red-500">*</span></label>
+            <input type="password" [(ngModel)]="novaSenha" placeholder="Mínimo 6 caracteres"
+                   class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Confirmar Nova Senha <span class="text-red-500">*</span></label>
+            <input type="password" [(ngModel)]="confirmarNovaSenha" (keyup.enter)="salvarNovaSenha()" placeholder="Repita a nova senha"
+                   class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="revogarSessoesAoTrocarSenha" class="rounded border-gray-300 text-blue-600">
+            <span>Encerrar sessões ativas deste usuário após trocar a senha</span>
+          </label>
+        </div>
+
+        <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
+          <button type="button" (click)="fecharModalSenha()" [disabled]="salvandoSenha"
+                  class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-md text-sm font-medium transition-colors">
+            Cancelar
+          </button>
+          <button type="button" (click)="salvarNovaSenha()" [disabled]="salvandoSenha"
+                  class="px-5 py-2 bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 rounded-md text-sm font-medium transition-colors">
+            {{ salvandoSenha ? 'Salvando...' : 'Redefinir Senha' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ================= MODAL: HISTÓRICO INDIVIDUAL DO USUÁRIO ================= -->
+  @if (mostrarModalHistorico && usuarioHistorico) {
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 bg-pge-thead text-white flex justify-between items-center">
+          <div>
+            <h2 class="text-lg font-bold text-white">Atividades de {{ usuarioHistorico.nome }}</h2>
+            <p class="text-xs text-white/80">
+              CPF: {{ formatarCpf(usuarioHistorico.cpf) }} •
+              {{ usuarioHistorico.nivel_acesso === 'admin' ? 'Administrador' : 'Operador' }} •
+              {{ usuarioHistorico.unidade?.nome || 'PGE-ES' }}
+            </p>
+          </div>
+          <button type="button" (click)="fecharHistoricoUsuario()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-4 text-sm">
+          @if (resumoHistoricoUsuario) {
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-blue-50 border border-blue-100 rounded-md p-3">
+                <div class="text-xs text-blue-700 font-medium">Ações executadas no sistema</div>
+                <div class="text-2xl font-bold text-blue-900 mt-0.5">{{ resumoHistoricoUsuario.total_executadas }}</div>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-100 rounded-md p-3">
+                <div class="text-xs text-emerald-700 font-medium">Movimentações como solicitante</div>
+                <div class="text-2xl font-bold text-emerald-900 mt-0.5">{{ resumoHistoricoUsuario.total_solicitadas }}</div>
+              </div>
+            </div>
+
+            @if (resumoHistoricoUsuario.por_tipo?.length) {
+              <div class="flex flex-wrap gap-2">
+                @for (pt of resumoHistoricoUsuario.por_tipo; track pt.tipo) {
+                  <span class="px-2.5 py-1 rounded-md bg-gray-100 text-gray-700 text-xs font-medium">
+                    {{ pt.tipo }}: <span class="font-mono font-semibold">{{ pt.total }}</span>
+                  </span>
+                }
+              </div>
+            }
+          }
+
+          @if (carregandoHistoricoUsuario) {
+            <div class="py-10 text-center text-gray-500 text-sm">Carregando histórico do usuário...</div>
+          } @else if (atividadesDoUsuario.length === 0) {
+            <div class="py-10 text-center text-gray-500 text-sm">
+              Nenhuma ação ou solicitação registrada para este usuário até o momento.
+            </div>
+          } @else {
+            <div class="space-y-3">
+              @for (mov of atividadesDoUsuario; track mov.id) {
+                <div class="border border-gray-200 rounded-lg p-3.5 bg-gray-50/70 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                            [ngClass]="{
+                              'bg-blue-100 text-blue-800': mov.tipo?.nome === 'Transferência',
+                              'bg-yellow-100 text-yellow-800': mov.tipo?.nome === 'Manutenção',
+                              'bg-green-100 text-green-800': mov.tipo?.nome === 'Retorno / Reativação' || mov.tipo?.nome === 'Cadastro Inicial',
+                              'bg-emerald-100 text-emerald-800': mov.tipo?.nome === 'Restauração',
+                              'bg-red-100 text-red-800': mov.tipo?.nome === 'Baixa / Inativação' || mov.tipo?.nome === 'Exclusão',
+                              'bg-gray-200 text-gray-800': mov.tipo?.nome !== 'Transferência' && mov.tipo?.nome !== 'Manutenção' && mov.tipo?.nome !== 'Retorno / Reativação' && mov.tipo?.nome !== 'Cadastro Inicial' && mov.tipo?.nome !== 'Restauração' && mov.tipo?.nome !== 'Baixa / Inativação' && mov.tipo?.nome !== 'Exclusão'
+                            }">
+                        {{ mov.tipo?.nome || 'Registro' }}
+                      </span>
+
+                      @for (item of mov.itens; track item.id) {
+                        <span class="font-mono text-xs font-semibold text-gray-900">
+                          {{ item.equipamento?.hostname || item.equipamento?.nome || ('#' + item.equipamento_id) }}
+                        </span>
+                      }
+                    </div>
+
+                    <span class="text-xs text-gray-500 font-mono">
+                      {{ mov.created_at | date:'dd/MM/yyyy HH:mm' }}
+                    </span>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-gray-700">
+                    @if (mov.setor_origem || mov.setor_destino) {
+                      <div>
+                        <span class="font-medium text-gray-500">Setor:</span>
+                        {{ mov.setor_origem || '—' }} → <span class="font-semibold">{{ mov.setor_destino || '—' }}</span>
+                      </div>
+                    }
+                    @if (mov.solicitante_nome || mov.solicitante?.nome) {
+                      <div>
+                        <span class="font-medium text-gray-500">Solicitante:</span>
+                        {{ mov.solicitante_nome || mov.solicitante?.nome }}
+                      </div>
+                    }
+                  </div>
+
+                  @if (mov.motivo) {
+                    <div class="text-xs text-gray-700 bg-white border border-gray-200 rounded p-2 whitespace-pre-line">
+                      {{ mov.motivo }}
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end">
+          <button type="button" (click)="fecharHistoricoUsuario()"
+                  class="px-4 py-2 bg-gray-800 text-white hover:bg-gray-900 rounded-md text-sm font-medium transition-colors">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

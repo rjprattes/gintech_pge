@@ -1,23 +1,63 @@
-<div class="min-h-screen flex items-center justify-center bg-gray-100">
-  <div class="w-full max-w-md bg-white rounded-lg shadow-md p-8">
-    <div class="text-center mb-8">
-      <h1 class="text-2xl font-bold text-gray-800">GINTech</h1>
-      <p class="text-sm text-gray-500">Procuradoria Geral do Estado</p>
+<div class="relative min-h-screen flex flex-col bg-pge-bg overflow-hidden">
+  <!-- Marca d'água institucional do Brasão do ES no plano de fundo -->
+  <div aria-hidden="true"
+       class="pointer-events-none select-none fixed inset-0 flex items-center justify-center overflow-hidden z-0">
+    <img src="assets/brasao-es-colorido.svg"
+         alt=""
+         class="w-[520px] sm:w-[620px] max-w-[85vw] h-auto opacity-[0.06]">
+  </div>
+
+  <!-- Faixa tricolor oficial do Espírito Santo -->
+  <div class="faixa-es h-1.5 w-full shrink-0 relative z-10"></div>
+
+  <div class="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md bg-white rounded-xl shadow-md border border-pge-border overflow-hidden">
+      <!-- Topo institucional -->
+      <div class="bg-pge-navyLight px-6 py-3 flex items-center justify-between text-white">
+        <span class="text-xs font-semibold tracking-wider uppercase text-white/95">Acesso Restrito • GIN</span>
+        <span class="text-xs font-mono text-white font-semibold">PGE-ES</span>
+      </div>
+      <div class="h-1.5 bg-pge-rose w-full"></div>
+
+      <div class="p-7 sm:p-8">
+        <!-- Assinatura Oficial Vertical (conforme Manual_de_uso_Brasao_Secretaria) -->
+        <div class="flex justify-center mb-5">
+          <app-assinatura-institucional orientacao="vertical" tema="claro" tamanho="md" [mostrarOrgao]="true" />
+        </div>
+
+        <div class="border-t border-pge-border pt-4 mb-6 text-center">
+          <h1 class="text-xl font-bold text-pge-navy tracking-tight">GINTech</h1>
+          <p class="text-xs text-gray-500 mt-0.5">Sistema de Gestão de Inventário de TI • Gerência de Informática</p>
+        </div>
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1.5">CPF</label>
+            <input type="text"
+                   formControlName="cpf"
+                   class="w-full px-3.5 py-2.5 border border-pge-border rounded-md text-sm text-pge-ink focus:ring-2 focus:ring-pge-primary/25 focus:border-pge-primary outline-none transition-colors"
+                   placeholder="Apenas números">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1.5">Senha</label>
+            <input type="password"
+                   formControlName="senha"
+                   class="w-full px-3.5 py-2.5 border border-pge-border rounded-md text-sm text-pge-ink focus:ring-2 focus:ring-pge-primary/25 focus:border-pge-primary outline-none transition-colors"
+                   placeholder="••••••••">
+          </div>
+
+          <button type="submit"
+                  [disabled]="loginForm.invalid"
+                  class="w-full mt-2 bg-pge-primary text-white py-2.5 px-4 rounded-md hover:bg-pge-primaryDark font-semibold text-sm disabled:opacity-50 transition-colors shadow-sm">
+            Entrar no Sistema
+          </button>
+        </form>
+      </div>
+
+      <div class="bg-pge-bg px-6 py-3 border-t border-pge-border text-center text-[11px] text-gray-500">
+        Procuradoria-Geral do Estado do Espírito Santo • GIN
+      </div>
     </div>
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-6">
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">CPF</label>
-        <!-- Tipo alterado para text e formControlName para cpf -->
-        <input type="text" formControlName="cpf" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Apenas números">
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Senha</label>
-        <!-- formControlName alterado para senha -->
-        <input type="password" formControlName="senha" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="••••••••">
-      </div>
-      <button type="submit" [disabled]="loginForm.invalid" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 font-medium disabled:opacity-50 transition-colors">
-        Entrar no Sistema
-      </button>
-    </form>
   </div>
 </div>

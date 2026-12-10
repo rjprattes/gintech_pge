@@ -2,11 +2,12 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router'; 
 import { AuthService } from '../../services/auth.service';
+import { AssinaturaInstitucionalComponent } from '../../components/assinatura-institucional/assinatura-institucional.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AssinaturaInstitucionalComponent],
   templateUrl: './login.component.html'
 })
 export class LoginComponent {

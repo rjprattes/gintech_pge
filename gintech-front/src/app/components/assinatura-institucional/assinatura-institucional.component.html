@@ -1,0 +1,86 @@
+@if (orientacao === 'horizontal') {
+  <!-- Padrão Manual_de_uso_Brasao_Secretaria (Horizontal): Texto alinhado à direita + respiro + Brasão à direita -->
+  <div class="inline-flex items-center select-none"
+       [ngClass]="{
+         'gap-2.5': tamanho === 'sm',
+         'gap-3.5': tamanho === 'md',
+         'gap-4': tamanho === 'lg'
+       }">
+    <div class="text-right"
+         [ngClass]="tema === 'escuro' ? 'text-white' : 'text-pge-ink'">
+      <div class="font-bold uppercase tracking-tight leading-[1.1]"
+           [ngClass]="{
+             'text-[10px]': tamanho === 'sm',
+             'text-xs': tamanho === 'md',
+             'text-sm': tamanho === 'lg'
+           }">
+        <div>GOVERNO DO ESTADO</div>
+        <div>DO ESPÍRITO SANTO</div>
+      </div>
+
+      @if (mostrarOrgao) {
+        <div class="italic font-normal leading-tight mt-0.5"
+             [ngClass]="{
+               'text-[10px]': tamanho === 'sm',
+               'text-[11px]': tamanho === 'md',
+               'text-xs': tamanho === 'lg',
+               'text-blue-100': tema === 'escuro',
+               'text-gray-600': tema === 'claro'
+             }">
+          Procuradoria-Geral do Estado
+        </div>
+      }
+    </div>
+
+    <img [src]="brasaoSrc"
+         alt="Brasão do Governo do Estado do Espírito Santo"
+         class="shrink-0 object-contain"
+         [ngClass]="{
+           'h-10 w-auto': tamanho === 'sm',
+           'h-12 w-auto': tamanho === 'md',
+           'h-16 w-auto': tamanho === 'lg'
+         }">
+  </div>
+} @else {
+  <!-- Padrão Manual_de_uso_Brasao_Secretaria (Vertical): Brasão acima + texto centralizado abaixo -->
+  <div class="inline-flex flex-col items-center text-center select-none"
+       [ngClass]="{
+         'gap-2': tamanho === 'sm',
+         'gap-3': tamanho === 'md',
+         'gap-3.5': tamanho === 'lg'
+       }">
+    <img [src]="brasaoSrc"
+         alt="Brasão do Governo do Estado do Espírito Santo"
+         class="shrink-0 object-contain"
+         [ngClass]="{
+           'h-14 w-auto': tamanho === 'sm',
+           'h-20 w-auto': tamanho === 'md',
+           'h-24 w-auto': tamanho === 'lg'
+         }">
+
+    <div [ngClass]="tema === 'escuro' ? 'text-white' : 'text-pge-ink'">
+      <div class="font-bold uppercase tracking-tight leading-[1.15]"
+           [ngClass]="{
+             'text-[11px]': tamanho === 'sm',
+             'text-sm': tamanho === 'md',
+             'text-base': tamanho === 'lg'
+           }">
+        <div>GOVERNO DO ESTADO</div>
+        <div>DO ESPÍRITO SANTO</div>
+      </div>
+
+      @if (mostrarOrgao) {
+        <div class="italic font-normal leading-tight mt-1"
+             [ngClass]="{
+               'text-[11px]': tamanho === 'sm',
+               'text-xs': tamanho === 'md',
+               'text-sm': tamanho === 'lg',
+               'text-blue-100': tema === 'escuro',
+               'text-gray-600': tema === 'claro'
+             }">
+          Procuradoria-Geral do Estado
+        </div>
+      }
+    </div>
+  </div>
+}

@@ -1,5 +1,5 @@
 <div class="mb-5">
-  <h1 class="text-xl sm:text-2xl font-bold text-gray-800">Logs de Auditoria</h1>
+  <h1 class="text-xl sm:text-2xl font-bold text-pge-navy">Logs de Auditoria</h1>
   <p class="text-gray-600 text-sm mt-1">Histórico completo de registros, edições, movimentações, exclusões e restaurações de equipamentos.</p>
 </div>
 
@@ -18,15 +18,19 @@
   </div>
 }
 
-<div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
+<div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-x-auto">
+  <div class="bg-pge-rose text-white px-5 py-2.5 flex items-center justify-between">
+    <span class="text-xs font-semibold uppercase tracking-wide">Registros de Auditoria</span>
+    <span class="text-xs text-white/90">Página {{ paginaAtual }} de {{ totalPaginas }}</span>
+  </div>
   <table class="min-w-full divide-y divide-gray-200">
-    <thead class="bg-gray-50">
+    <thead class="bg-pge-thead text-white">
       <tr>
-        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data / Hora</th>
-        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ação (Tipo)</th>
-        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Equipamento</th>
-        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuário</th>
-        <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+        <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">Data / Hora</th>
+        <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">Ação (Tipo)</th>
+        <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">Equipamento</th>
+        <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider">Usuário</th>
+        <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider">Ações</th>
       </tr>
     </thead>
     <tbody class="bg-white divide-y divide-gray-200">

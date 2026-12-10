@@ -1,11 +1,11 @@
 <div>
   <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
-    <h1 class="text-xl sm:text-2xl font-bold text-gray-800">Gestão de Equipamentos</h1>
+    <h1 class="text-xl sm:text-2xl font-bold text-pge-navy">Gestão de Equipamentos</h1>
 
     <div class="flex flex-wrap items-center gap-2">
       @if (!painelResumoAberto || telaCompactaResumo) {
         <button type="button" (click)="abrirModal()"
-                class="bg-blue-600 text-white px-3 py-2 rounded-md hover:bg-blue-700 text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
+                class="bg-pge-primary text-white px-3 py-2 rounded-md hover:bg-pge-primaryDark text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
           </svg>
@@ -124,7 +124,7 @@
         </div>
 
         <div class="flex gap-2">
-          <button (click)="aplicarFiltros()" class="flex-1 px-3 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition-colors">
+          <button (click)="aplicarFiltros()" class="flex-1 px-3 py-2 bg-pge-primary text-white rounded-md text-sm font-medium hover:bg-pge-primaryDark transition-colors">
             Filtrar
           </button>
           <button (click)="limparFiltros()" class="flex-1 px-3 py-2 text-gray-600 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors">
@@ -134,16 +134,20 @@
       </div>
 
       <!-- Tabela -->
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-x-auto">
+      <div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-x-auto">
+        <div class="bg-pge-rose text-white px-4 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide">Inventário de Equipamentos</span>
+          <span class="text-xs text-white/90">{{ totalGeral }} equipamento(s) no inventário</span>
+        </div>
         <table class="w-full text-left border-collapse whitespace-nowrap">
           <thead>
-            <tr class="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
-              <th class="p-4 font-medium w-[5%] text-center">ID</th>
-              <th class="p-4 font-medium w-[36%]">Nome / Modelo</th>
-              <th class="p-4 font-medium w-[17%]">Nº Patrimônio</th>
-              <th class="p-4 font-medium w-[17%]">Tipo</th>
-              <th class="p-4 font-medium w-[17%]">Status</th>
-              <th class="p-4 font-medium w-[8%] text-center">Ações</th>
+            <tr class="bg-pge-thead text-white text-xs uppercase tracking-wider">
+              <th class="px-4 py-3 font-semibold w-[5%] text-center">ID</th>
+              <th class="px-4 py-3 font-semibold w-[36%]">Nome / Modelo</th>
+              <th class="px-4 py-3 font-semibold w-[17%]">Nº Patrimônio</th>
+              <th class="px-4 py-3 font-semibold w-[17%]">Tipo</th>
+              <th class="px-4 py-3 font-semibold w-[17%]">Status</th>
+              <th class="px-4 py-3 font-semibold w-[8%] text-center">Ações</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200 text-sm text-gray-800">
@@ -233,7 +237,7 @@
     @if (painelResumoAberto && !telaCompactaResumo) {
       <div class="w-72 space-y-4 sticky top-6 h-fit shrink-0">
         <div class="space-y-2.5">
-          <button (click)="abrirModal()" class="w-full bg-blue-600 text-white px-4 py-3 rounded-md hover:bg-blue-700 font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
+          <button (click)="abrirModal()" class="w-full bg-pge-primary text-white px-4 py-3 rounded-md hover:bg-pge-primaryDark font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
             </svg>
@@ -334,7 +338,7 @@
 
         <div class="mt-6 flex justify-end gap-3">
           <button (click)="fecharModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md font-medium transition-colors">Cancelar</button>
-          <button (click)="salvar()" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md font-medium transition-colors">Salvar</button>
+          <button (click)="salvar()" class="px-4 py-2 bg-pge-primary text-white hover:bg-pge-primaryDark rounded-md font-medium transition-colors">Salvar</button>
         </div>
       </div>
     </div>
@@ -346,12 +350,12 @@
       <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
 
         <!-- Cabeçalho -->
-        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+        <div class="px-6 py-4 bg-pge-thead text-white flex justify-between items-center">
           <div>
-            <h2 class="text-lg font-bold text-gray-800">Registrar Movimentação</h2>
-            <p class="text-xs text-gray-500">Registre transferências, manutenções, retornos ou baixas com histórico completo.</p>
+            <h2 class="text-lg font-bold text-white">Registrar Movimentação</h2>
+            <p class="text-xs text-white/80">Registre transferências, manutenções, retornos ou baixas com histórico completo.</p>
           </div>
-          <button (click)="fecharMovimentacao()" class="text-gray-400 hover:text-gray-600 text-xl font-bold px-2">&times;</button>
+          <button (click)="fecharMovimentacao()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
         </div>
 
         <!-- Corpo -->
@@ -629,16 +633,16 @@
       <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
 
         <!-- Cabeçalho -->
-        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+        <div class="px-6 py-4 bg-pge-thead text-white flex justify-between items-center">
           <div>
-            <h2 class="text-lg font-bold text-gray-800">Histórico de Movimentações</h2>
-            <p class="text-xs text-gray-500 font-mono">
+            <h2 class="text-lg font-bold text-white">Histórico de Movimentações</h2>
+            <p class="text-xs text-white/80 font-mono">
               {{ equipamentoHistorico.hostname || equipamentoHistorico.nome }}
               • Patrimônio: {{ equipamentoHistorico.numero_patrimonio || '—' }}
               • Setor atual: {{ equipamentoHistorico.setor || '—' }}
             </p>
           </div>
-          <button (click)="fecharHistorico()" class="text-gray-400 hover:text-gray-600 text-xl font-bold px-2">&times;</button>
+          <button (click)="fecharHistorico()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
         </div>
 
         <!-- Corpo -->
@@ -737,16 +741,16 @@
       <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
 
         <!-- Cabeçalho -->
-        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+        <div class="px-6 py-4 bg-pge-thead text-white flex justify-between items-center">
           <div>
-            <h2 class="text-lg font-bold text-gray-800">{{ equipamentoDetalhes.nome }}</h2>
-            <p class="text-xs text-gray-500 font-mono">
+            <h2 class="text-lg font-bold text-white">{{ equipamentoDetalhes.nome }}</h2>
+            <p class="text-xs text-white/80 font-mono">
               Hostname: {{ equipamentoDetalhes.hostname || '—' }} |
               Patrimônio: {{ equipamentoDetalhes.numero_patrimonio || 'Não cadastrado' }} |
               Serial: {{ equipamentoDetalhes.numero_serie || '—' }}
             </p>
           </div>
-          <button (click)="fecharDetalhes()" class="text-gray-400 hover:text-gray-600 text-xl font-bold px-2">&times;</button>
+          <button (click)="fecharDetalhes()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
         </div>
 
         <!-- Corpo com Scroll -->
@@ -754,7 +758,7 @@
 
           <!-- Setor e Usuário -->
           <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Localização & Último Usuário</h3>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">Localização &amp; Último Usuário</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-gray-50 p-4 rounded-md border border-gray-200">
               <div><span class="font-medium text-gray-600">Setor:</span> {{ equipamentoDetalhes.setor || '—' }}</div>
               <div><span class="font-medium text-gray-600">Usuário:</span> {{ equipamentoDetalhes.especificacao?.usuario_nome || '—' }}</div>
@@ -771,7 +775,7 @@
           <!-- Hardware -->
           @if (equipamentoDetalhes.especificacao; as esp) {
             <div>
-              <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Hardware & Armazenamento</h3>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-thead bg-pge-soft border-l-4 border-pge-thead px-3 py-1.5 rounded-r mb-2.5">Hardware &amp; Armazenamento</h3>
               <div class="space-y-2 bg-gray-50 p-4 rounded-md border border-gray-200">
                 <div><span class="font-medium text-gray-600">Processador:</span> {{ esp.processador || '—' }}</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -792,7 +796,7 @@
 
           <!-- Monitores -->
           <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">
               Monitores Conectados ({{ equipamentoDetalhes.monitores?.length || 0 }})
             </h3>
             @if (equipamentoDetalhes.monitores?.length) {

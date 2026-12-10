@@ -12,8 +12,16 @@ class Funcionario extends Model
     use HasApiTokens, HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'unidade_id', 'nome', 'cpf', 'tipo_usuario', 'situacao', 
-        'email', 'data_nascimento', 'senha'
+        'unidade_id',
+        'nome',
+        'cpf',
+        'tipo_usuario',
+        'situacao',
+        'nivel_acesso',
+        'perfil_id',
+        'email',
+        'data_nascimento',
+        'senha',
     ];
 
     // Oculta a senha e o token em retornos de API por segurança
@@ -25,5 +33,15 @@ class Funcionario extends Model
     public function unidade()
     {
         return $this->belongsTo(Unidade::class);
+    }
+
+    public function movimentacoesCadastradas()
+    {
+        return $this->hasMany(Movimentacao::class, 'cadastrador_id');
+    }
+
+    public function movimentacoesSolicitadas()
+    {
+        return $this->hasMany(Movimentacao::class, 'solicitante_id');
     }
 }

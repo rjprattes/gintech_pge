@@ -6,6 +6,7 @@ import { LayoutComponent } from './components/layout/layout.component';
 import { authGuard } from './guards/auth.guard';
 import { adminGuard } from './guards/admin-guard';
 import { LogsComponent } from './pages/logs/logs.component';
+import { AdminComponent } from './pages/admin/admin.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -19,7 +20,8 @@ export const routes: Routes = [
       { path: 'painel', component: PainelComponent },
       { path: 'equipamentos', component: EquipamentosComponent },
       { path: '', redirectTo: 'painel', pathMatch: 'full' },
-      { path: 'logs', component: LogsComponent, canActivate: [adminGuard] }
+      { path: 'logs', component: LogsComponent, canActivate: [adminGuard] },
+      { path: 'admin', component: AdminComponent, canActivate: [adminGuard] }
     ]
   },
   
