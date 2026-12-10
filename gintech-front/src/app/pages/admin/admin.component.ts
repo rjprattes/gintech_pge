@@ -22,6 +22,9 @@ export class AdminComponent implements OnInit {
   carregandoUsuarios = false;
   usuarios: any[] = [];
   unidades: any[] = [];
+  setores: string[] = [];
+  setorSelecionado = '';
+  outroSetor = '';
   resumo = {
     total_usuarios: 0,
     ativos: 0,
@@ -129,6 +132,7 @@ export class AdminComponent implements OnInit {
       next: (res) => {
         this.usuarios = res.usuarios || [];
         this.unidades = res.unidades || [];
+        this.setores = res.setores || [];
         if (res.resumo) {
           this.resumo = res.resumo;
         }
@@ -156,12 +160,15 @@ export class AdminComponent implements OnInit {
   abrirModalNovoUsuario() {
     this.erroModalUsuario = '';
     this.salvandoUsuario = false;
+    this.setorSelecionado = '';
+    this.outroSetor = '';
     this.usuarioForm = {
       id: null,
       nome: '',
       cpf: '',
       email: '',
-      unidade_id: this.unidades[0]?.id || '',
+      unidade_id: this.unidades[0]?.id || 1,
+      setor: '',
       tipo_usuario: 'TI',
       nivel_acesso: 'operador',
       situacao: 'ativo',
@@ -173,12 +180,25 @@ export class AdminComponent implements OnInit {
   abrirModalEditarUsuario(usuario: any) {
     this.erroModalUsuario = '';
     this.salvandoUsuario = false;
+    const setorAtual = (usuario.setor || '').trim();
+    if (!setorAtual) {
+      this.setorSelecionado = '';
+      this.outroSetor = '';
+    } else if (this.setores.includes(setorAtual)) {
+      this.setorSelecionado = setorAtual;
+      this.outroSetor = '';
+    } else {
+      this.setorSelecionado = '__OUTRO__';
+      this.outroSetor = setorAtual;
+    }
+
     this.usuarioForm = {
       id: usuario.id,
       nome: usuario.nome || '',
       cpf: usuario.cpf || '',
       email: usuario.email || '',
-      unidade_id: usuario.unidade_id || (this.unidades[0]?.id || ''),
+      unidade_id: usuario.unidade_id || (this.unidades[0]?.id || 1),
+      setor: setorAtual,
       tipo_usuario: usuario.tipo_usuario || 'TI',
       nivel_acesso: usuario.nivel_acesso || 'operador',
       situacao: usuario.situacao || 'ativo'
@@ -189,12 +209,17 @@ export class AdminComponent implements OnInit {
   fecharModalUsuario() {
     this.mostrarModalUsuario = false;
     this.erroModalUsuario = '';
+    this.setorSelecionado = '';
+    this.outroSetor = '';
     this.usuarioForm = {};
   }
 
   salvarUsuario() {
     this.erroModalUsuario = '';
     const cpfLimpo = String(this.usuarioForm.cpf || '').replace(/\D/g, '');
+    const setorFinal = this.setorSelecionado === '__OUTRO__'
+      ? this.outroSetor.trim()
+      : this.setorSelecionado.trim();
 
     if (!this.usuarioForm.nome?.trim()) {
       this.erroModalUsuario = 'Informe o nome completo do usuário.';
@@ -204,8 +229,8 @@ export class AdminComponent implements OnInit {
       this.erroModalUsuario = 'O CPF deve conter exatamente 11 dígitos.';
       return;
     }
-    if (!this.usuarioForm.unidade_id) {
-      this.erroModalUsuario = 'Selecione a unidade do usuário.';
+    if (this.setorSelecionado === '__OUTRO__' && !setorFinal) {
+      this.erroModalUsuario = 'Digite o nome do setor.';
       return;
     }
     if (!this.usuarioForm.id && (!this.usuarioForm.senha || this.usuarioForm.senha.length < 6)) {
@@ -217,7 +242,8 @@ export class AdminComponent implements OnInit {
       nome: this.usuarioForm.nome.trim(),
       cpf: cpfLimpo,
       email: this.usuarioForm.email?.trim() || null,
-      unidade_id: Number(this.usuarioForm.unidade_id),
+      unidade_id: Number(this.usuarioForm.unidade_id || this.unidades[0]?.id || 1),
+      setor: setorFinal || null,
       tipo_usuario: this.usuarioForm.tipo_usuario,
       nivel_acesso: this.usuarioForm.nivel_acesso,
       situacao: this.usuarioForm.situacao

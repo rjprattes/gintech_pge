@@ -13,6 +13,7 @@ class Funcionario extends Model
 
     protected $fillable = [
         'unidade_id',
+        'setor',
         'nome',
         'cpf',
         'tipo_usuario',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Equipamento;
 use App\Models\Funcionario;
 use App\Models\Movimentacao;
 use App\Models\TipoMovimentacao;
@@ -32,6 +33,7 @@ class AdminController extends Controller
             $query->where(function ($q) use ($termo, $somenteDigitos) {
                 $q->where('nome', 'like', "%{$termo}%")
                   ->orWhere('email', 'like', "%{$termo}%")
+                  ->orWhere('setor', 'like', "%{$termo}%")
                   ->orWhere('cpf', 'like', "%{$termo}%");
 
                 if ($somenteDigitos !== '') {
@@ -66,9 +68,35 @@ class AdminController extends Controller
 
         $unidades = Unidade::orderBy('nome')->get(['id', 'nome', 'tipo']);
 
+        $setores = Equipamento::query()
+            ->whereNotNull('setor')
+            ->where('setor', '!=', '')
+            ->distinct()
+            ->pluck('setor')
+            ->merge(
+                Movimentacao::query()
+                    ->whereNotNull('setor_destino')
+                    ->where('setor_destino', '!=', '')
+                    ->distinct()
+                    ->pluck('setor_destino')
+            )
+            ->merge(
+                Funcionario::query()
+                    ->whereNotNull('setor')
+                    ->where('setor', '!=', '')
+                    ->distinct()
+                    ->pluck('setor')
+            )
+            ->map(fn ($s) => trim((string) $s))
+            ->filter(fn ($s) => $s !== '' && strtoupper($s) !== 'N/A')
+            ->unique()
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
         return response()->json([
             'usuarios' => $usuarios,
             'unidades' => $unidades,
+            'setores'  => $setores,
             'resumo' => [
                 'total_usuarios'      => $totalUsuarios,
                 'ativos'              => $ativos,
@@ -95,7 +123,8 @@ class AdminController extends Controller
             'nome'         => 'required|string|max:255',
             'cpf'          => 'required|digits:11|unique:funcionarios,cpf',
             'email'        => 'nullable|email|max:255|unique:funcionarios,email',
-            'unidade_id'   => 'required|integer|exists:unidades,id',
+            'unidade_id'   => 'nullable|integer|exists:unidades,id',
+            'setor'        => 'nullable|string|max:255',
             'tipo_usuario' => 'required|in:PGE,TI',
             'nivel_acesso' => 'required|in:admin,operador',
             'situacao'     => 'required|in:ativo,inativo,admitido,bloqueado',
@@ -108,13 +137,15 @@ class AdminController extends Controller
             'unidade_id.exists' => 'Selecione uma unidade válida.',
         ]);
 
+        $unidadeId = $dados['unidade_id'] ?? Unidade::value('id') ?? 1;
         $perfilId = $this->resolverPerfilId($dados['nivel_acesso']);
 
         $funcionario = Funcionario::create([
             'nome'         => trim($dados['nome']),
             'cpf'          => $dados['cpf'],
             'email'        => $dados['email'],
-            'unidade_id'   => $dados['unidade_id'],
+            'unidade_id'   => $unidadeId,
+            'setor'        => !empty($dados['setor']) ? trim($dados['setor']) : null,
             'tipo_usuario' => $dados['tipo_usuario'],
             'nivel_acesso' => $dados['nivel_acesso'],
             'perfil_id'    => $perfilId,
@@ -154,7 +185,8 @@ class AdminController extends Controller
             'nome'         => 'sometimes|required|string|max:255',
             'cpf'          => 'sometimes|required|digits:11|unique:funcionarios,cpf,' . $id,
             'email'        => 'sometimes|nullable|email|max:255|unique:funcionarios,email,' . $id,
-            'unidade_id'   => 'sometimes|required|integer|exists:unidades,id',
+            'unidade_id'   => 'sometimes|nullable|integer|exists:unidades,id',
+            'setor'        => 'sometimes|nullable|string|max:255',
             'tipo_usuario' => 'sometimes|required|in:PGE,TI',
             'nivel_acesso' => 'sometimes|required|in:admin,operador',
             'situacao'     => 'sometimes|required|in:ativo,inativo,admitido,bloqueado',
@@ -204,6 +236,12 @@ class AdminController extends Controller
         try {
             if (isset($dados['nome'])) {
                 $dados['nome'] = trim($dados['nome']);
+            }
+            if (array_key_exists('setor', $dados)) {
+                $dados['setor'] = !empty($dados['setor']) ? trim((string) $dados['setor']) : null;
+            }
+            if (array_key_exists('unidade_id', $dados) && empty($dados['unidade_id'])) {
+                unset($dados['unidade_id']);
             }
             if (isset($dados['nivel_acesso'])) {
                 $dados['perfil_id'] = $this->resolverPerfilId($dados['nivel_acesso']);
