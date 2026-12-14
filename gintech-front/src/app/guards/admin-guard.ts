@@ -5,7 +5,7 @@ export const adminGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
   const funcionario = JSON.parse(localStorage.getItem('funcionario') || '{}');
 
-  if (funcionario?.nivel_acesso === 'admin') {
+  if (funcionario?.nivel_acesso === 'admin' || funcionario?.nivel_acesso === 'superadmin') {
     return true;
   }
 

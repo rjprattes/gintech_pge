@@ -19,9 +19,17 @@ class Equipamento extends Model
         'numero_serie',
         'numero_patrimonio',
         'tipo',
+        'categoria',
         'status',
         'setor',
+        'quantidade',
+        'detalhes_almoxarifado',
         'organizacao_id',
+    ];
+
+    protected $casts = [
+        'quantidade'            => 'integer',
+        'detalhes_almoxarifado' => 'array',
     ];
     // Configurações do Spatie Activity Log
     public function getActivitylogOptions(): LogOptions

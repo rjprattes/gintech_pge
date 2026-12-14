@@ -131,6 +131,7 @@ class ImportarInventario extends Command
                         'discos_fisicos'    => $this->limparValor($row['Armaz_Discos_Fisicos'] ?? null),
                         'particoes_logicas' => $this->limparValor($row['Armaz_Particoes_Logicas'] ?? null),
                         'dominio_ad'        => $this->limparValor($row['Dominio_AD'] ?? null),
+                        'endereco_ip'       => $this->limparValor($row['Rede_IP'] ?? null),
                         'usuario_login'     => $this->limparValor($row['Usuario_Login'] ?? null),
                         'usuario_nome'      => $this->limparValor($row['Usuario_Nome'] ?? null),
                         'usuario_email'     => $this->limparValor($row['Usuario_Email'] ?? null),

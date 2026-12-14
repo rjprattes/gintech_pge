@@ -193,7 +193,7 @@ class SincronizarInventario extends Command
         $linhas = preg_split("/\r\n|\n|\r/", $texto) ?: [];
 
         $cabecalho = [];
-        $secoes = ['1' => [], '3' => [], '4' => []];
+        $secoes = ['1' => [], '3' => [], '4' => [], '5' => []];
         $monitores = [];
 
         $secaoAtual = null;
@@ -261,6 +261,22 @@ class SincronizarInventario extends Command
             return implode(' ; ', $valores);
         };
 
+        // Extrai IPs dos adaptadores ativos no tópico 5 ([5. REDE & CONECTIVIDADE])
+        $ipsEncontrados = [];
+        foreach (($secoes['5']['Adaptadores Ativos'] ?? []) as $linhaAdaptador) {
+            if (preg_match('/\bIP:\s*([^|\r\n]+)/i', $linhaAdaptador, $mIp)) {
+                $bruto = trim($mIp[1]);
+                foreach (preg_split('/\s*,\s*/', $bruto) ?: [] as $ip) {
+                    $ip = trim($ip);
+                    if ($ip !== '' && strtoupper($ip) !== 'N/A' && $ip !== '-') {
+                        $ipsEncontrados[] = $ip;
+                    }
+                }
+            }
+        }
+        $ipsEncontrados = array_values(array_unique($ipsEncontrados));
+        $redeIp = implode(' ; ', $ipsEncontrados);
+
         $diretorioPai = dirname($caminho);
         $realPai = realpath($diretorioPai);
 
@@ -287,6 +303,8 @@ class SincronizarInventario extends Command
             // Tópico 4 - Armazenamento
             'Armaz_Discos_Fisicos'    => $pegar('4', 'Discos Fisicos'),
             'Armaz_Particoes_Logicas' => $pegar('4', 'Particoes Logicas'),
+            // Tópico 5 - Rede & Conectividade
+            'Rede_IP'                 => $redeIp,
             // Tópico 6 - Monitores Conectados
             'Monitores_Qtd'           => count($monitores),
             '_monitores_lista'        => $monitores,

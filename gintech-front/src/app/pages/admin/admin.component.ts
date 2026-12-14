@@ -13,6 +13,7 @@ export class AdminComponent implements OnInit {
   private adminService = inject(AdminService);
 
   usuarioLogadoId: number | null = null;
+  usuarioLogadoNivel: string = 'admin';
   abaAtiva: 'usuarios' | 'atividades' = 'usuarios';
 
   mensagemSucesso = '';
@@ -49,6 +50,7 @@ export class AdminComponent implements OnInit {
   mostrarModalUsuario = false;
   salvandoUsuario = false;
   erroModalUsuario = '';
+  cpfOriginalEdicao = '';
   usuarioForm: any = {};
 
   // Modal Redefinir Senha
@@ -91,9 +93,48 @@ export class AdminComponent implements OnInit {
   ngOnInit() {
     const func = JSON.parse(localStorage.getItem('funcionario') || '{}');
     this.usuarioLogadoId = func?.id ?? null;
+    this.usuarioLogadoNivel = func?.nivel_acesso || 'admin';
 
     this.carregarUsuarios();
     this.carregarAtividades();
+  }
+
+  podeGerenciarUsuario(u: any): boolean {
+    if (!u) return false;
+    return u.nivel_acesso !== 'superadmin' || this.usuarioLogadoNivel === 'superadmin';
+  }
+
+  rotuloNivel(nivel: string | undefined): string {
+    if (nivel === 'superadmin') return 'Master (Nível 100)';
+    if (nivel === 'admin') return 'Administrador';
+    return 'Operador';
+  }
+
+  cpfValido(cpf: string | null | undefined): boolean {
+    const digitos = String(cpf || '').replace(/\D/g, '');
+    if (digitos.length !== 11 || /^(\d)\1{10}$/.test(digitos)) {
+      return false;
+    }
+    for (let t = 9; t < 11; t++) {
+      let soma = 0;
+      for (let i = 0; i < t; i++) {
+        soma += Number(digitos[i]) * ((t + 1) - i);
+      }
+      const digito = ((10 * soma) % 11) % 10;
+      if (Number(digitos[t]) !== digito) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  get statusCpfFormulario(): 'vazio' | 'incompleto' | 'valido' | 'invalido' | 'legado' {
+    const digitos = String(this.usuarioForm?.cpf || '').replace(/\D/g, '');
+    if (!digitos) return 'vazio';
+    if (digitos.length < 11) return 'incompleto';
+    if (this.cpfValido(digitos)) return 'valido';
+    if (this.usuarioForm?.id && digitos === this.cpfOriginalEdicao) return 'legado';
+    return 'invalido';
   }
 
   exibirSucesso(msg: string) {
@@ -160,6 +201,7 @@ export class AdminComponent implements OnInit {
   abrirModalNovoUsuario() {
     this.erroModalUsuario = '';
     this.salvandoUsuario = false;
+    this.cpfOriginalEdicao = '';
     this.setorSelecionado = '';
     this.outroSetor = '';
     this.usuarioForm = {
@@ -180,6 +222,7 @@ export class AdminComponent implements OnInit {
   abrirModalEditarUsuario(usuario: any) {
     this.erroModalUsuario = '';
     this.salvandoUsuario = false;
+    this.cpfOriginalEdicao = String(usuario.cpf || '').replace(/\D/g, '');
     const setorAtual = (usuario.setor || '').trim();
     if (!setorAtual) {
       this.setorSelecionado = '';
@@ -229,6 +272,11 @@ export class AdminComponent implements OnInit {
       this.erroModalUsuario = 'O CPF deve conter exatamente 11 dígitos.';
       return;
     }
+    const cpfAlteradoNaEdicao = !this.usuarioForm.id || cpfLimpo !== this.cpfOriginalEdicao;
+    if (cpfAlteradoNaEdicao && !this.cpfValido(cpfLimpo)) {
+      this.erroModalUsuario = 'O CPF informado é inválido. Verifique os dígitos.';
+      return;
+    }
     if (this.setorSelecionado === '__OUTRO__' && !setorFinal) {
       this.erroModalUsuario = 'Digite o nome do setor.';
       return;
@@ -245,9 +293,12 @@ export class AdminComponent implements OnInit {
       unidade_id: Number(this.usuarioForm.unidade_id || this.unidades[0]?.id || 1),
       setor: setorFinal || null,
       tipo_usuario: this.usuarioForm.tipo_usuario,
-      nivel_acesso: this.usuarioForm.nivel_acesso,
       situacao: this.usuarioForm.situacao
     };
+
+    if (this.usuarioForm.nivel_acesso !== 'superadmin') {
+      payload.nivel_acesso = this.usuarioForm.nivel_acesso;
+    }
 
     if (!this.usuarioForm.id) {
       payload.senha = this.usuarioForm.senha;

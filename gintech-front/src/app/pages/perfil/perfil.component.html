@@ -1,0 +1,371 @@
+<div class="space-y-6">
+  <!-- Cabeçalho -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold text-pge-navy">Meu Perfil</h1>
+      <p class="text-sm text-gray-500 mt-0.5">
+        Consulte seus dados de acesso, equipamentos vinculados ao seu usuário e gerencie sua senha.
+      </p>
+    </div>
+
+    <button type="button"
+            (click)="carregarPerfil()"
+            [disabled]="carregando"
+            class="px-3 py-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 rounded-md text-sm font-medium transition-colors inline-flex items-center gap-1.5">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+      </svg>
+      <span>{{ carregando ? 'Atualizando...' : 'Atualizar' }}</span>
+    </button>
+  </div>
+
+  @if (erroCarregamento) {
+    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md text-sm font-medium">
+      {{ erroCarregamento }}
+    </div>
+  }
+
+  <!-- Grid Superior: Meus Dados (Esquerda) + Alterar Senha (Direita) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- Card 1: Dados do Usuário -->
+    <div class="lg:col-span-7 bg-white rounded-lg shadow-sm border border-pge-border overflow-hidden">
+      <div class="bg-pge-rose text-white px-5 py-2.5 flex items-center justify-between">
+        <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wide">Dados do Usuário</h2>
+        @if (perfil) {
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/20 text-white capitalize">
+            {{ perfil.situacao }}
+          </span>
+        }
+      </div>
+
+      @if (carregando && !perfil) {
+        <div class="p-8 text-center text-sm text-gray-400">Carregando informações do perfil...</div>
+      } @else if (perfil) {
+        <div class="p-5 space-y-5">
+          <!-- Identificação com Avatar -->
+          <div class="flex items-center gap-4 pb-4 border-b border-gray-100">
+            <div class="w-14 h-14 rounded-full bg-pge-navy text-white flex items-center justify-center text-lg font-bold shrink-0 shadow-sm">
+              {{ iniciais }}
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-lg font-bold text-gray-900 truncate">{{ perfil.nome }}</h3>
+              <div class="flex flex-wrap items-center gap-2 mt-1">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                      [ngClass]="perfil.nivel_acesso === 'superadmin'
+                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                        : perfil.nivel_acesso === 'admin'
+                          ? 'bg-blue-100 text-blue-800'
+                          : 'bg-emerald-100 text-emerald-800'">
+                  {{ perfil.nivel_acesso === 'superadmin' ? 'Master (Nível 100)' : perfil.nivel_acesso === 'admin' ? 'Administrador' : 'Operador' }}
+                </span>
+                <span class="text-xs text-gray-500">
+                  Vínculo: <span class="font-medium text-gray-700">{{ perfil.tipo_usuario || '—' }}</span>
+                </span>
+                <span class="text-xs text-gray-400">•</span>
+                <span class="text-xs text-gray-500">
+                  {{ sessoesAtivas }} sessão(ões) ativa(s)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campos do Cadastro -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div class="bg-gray-50 border border-gray-200 rounded-md p-3">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">CPF (Login)</div>
+              <div class="font-mono font-semibold text-gray-900 mt-1">{{ formatarCpf(perfil.cpf) }}</div>
+            </div>
+
+            <div class="bg-gray-50 border border-gray-200 rounded-md p-3">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">E-mail Institucional</div>
+              <div class="text-gray-900 font-medium mt-1 truncate" [title]="perfil.email || 'Não cadastrado'">
+                {{ perfil.email || 'Não cadastrado' }}
+              </div>
+            </div>
+
+            <div class="bg-gray-50 border border-gray-200 rounded-md p-3">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Setor</div>
+              <div class="text-gray-900 font-medium mt-1">{{ perfil.setor || 'Não informado' }}</div>
+            </div>
+
+            <div class="bg-gray-50 border border-gray-200 rounded-md p-3">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Unidade</div>
+              <div class="text-gray-900 font-medium mt-1">{{ perfil.unidade || 'Sede PGE' }}</div>
+            </div>
+          </div>
+
+          <p class="text-xs text-gray-500 bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-2 rounded-r">
+            Caso precise corrigir nome, CPF, e-mail ou setor, solicite a atualização a um administrador da GIN.
+          </p>
+        </div>
+      }
+    </div>
+
+    <!-- Card 2: Alterar Minha Senha -->
+    <div class="lg:col-span-5 bg-white rounded-lg shadow-sm border border-pge-border overflow-hidden">
+      <div class="bg-pge-thead text-white px-5 py-2.5">
+        <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wide">Alterar Minha Senha</h2>
+      </div>
+
+      <form (ngSubmit)="alterarSenha()" class="p-5 space-y-4 text-sm">
+        @if (sucessoSenha) {
+          <div class="p-3 bg-green-50 border border-green-200 text-green-800 rounded-md text-xs font-medium flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-green-600 shrink-0">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+            <span>{{ sucessoSenha }}</span>
+          </div>
+        }
+
+        @if (erroSenha) {
+          <div class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-xs font-medium">
+            {{ erroSenha }}
+          </div>
+        }
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Senha Atual <span class="text-red-500">*</span></label>
+          <input type="password"
+                 name="senhaAtual"
+                 [(ngModel)]="senhaAtual"
+                 placeholder="Digite sua senha atual"
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Nova Senha <span class="text-red-500">*</span></label>
+          <input type="password"
+                 name="novaSenha"
+                 [(ngModel)]="novaSenha"
+                 placeholder="Mínimo 6 caracteres"
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Confirmar Nova Senha <span class="text-red-500">*</span></label>
+          <input type="password"
+                 name="confirmarNovaSenha"
+                 [(ngModel)]="confirmarNovaSenha"
+                 placeholder="Repita a nova senha"
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+          <input type="checkbox"
+                 name="revogarOutrasSessoes"
+                 [(ngModel)]="revogarOutrasSessoes"
+                 class="rounded border-gray-300 text-pge-primary">
+          <span>Encerrar sessões em outros dispositivos ao alterar a senha</span>
+        </label>
+
+        <button type="submit"
+                [disabled]="salvandoSenha"
+                class="w-full py-2.5 px-4 bg-pge-primary text-white hover:bg-pge-primaryDark disabled:opacity-50 rounded-md text-sm font-semibold transition-colors shadow-sm">
+          {{ salvandoSenha ? 'Salvando nova senha...' : 'Atualizar Senha' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Seção Inferior: Máquinas e Itens Vinculados ao Usuário -->
+  <div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-x-auto">
+    <div class="bg-pge-rose text-white px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wide">Equipamentos e Itens Vinculados ao Meu Usuário</h2>
+      <span class="text-xs text-white/90">{{ maquinas.length }} item(ns) encontrado(s)</span>
+    </div>
+
+    <table class="w-full text-left border-collapse whitespace-nowrap">
+      <thead>
+        <tr class="bg-pge-thead text-white text-xs uppercase tracking-wider">
+          <th class="px-4 py-3 font-semibold">Item / Modelo</th>
+          <th class="px-4 py-3 font-semibold">Nº Patrimônio</th>
+          <th class="px-4 py-3 font-semibold">Tipo</th>
+          <th class="px-4 py-3 font-semibold">Setor</th>
+          <th class="px-4 py-3 font-semibold">Status</th>
+          <th class="px-4 py-3 font-semibold">Resumo / Detalhes</th>
+          <th class="px-4 py-3 font-semibold text-center">Detalhes</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200 text-sm text-gray-800">
+        @for (eq of maquinas; track eq.id) {
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-4 py-3.5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-semibold text-gray-900">{{ eq.hostname || eq.nome }}</span>
+                @if ((eq.quantidade || 1) > 1) {
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    Qtd: {{ eq.quantidade }}
+                  </span>
+                }
+              </div>
+              @if (eq.hostname) {
+                <div class="text-xs text-gray-500">{{ eq.nome }}</div>
+              }
+            </td>
+
+            <td class="px-4 py-3.5 font-mono text-gray-800">
+              {{ eq.numero_patrimonio || '—' }}
+            </td>
+
+            <td class="px-4 py-3.5 text-gray-600">{{ eq.tipo }}</td>
+
+            <td class="px-4 py-3.5 text-gray-700">{{ eq.setor || '—' }}</td>
+
+            <td class="px-4 py-3.5">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium"
+                    [class.bg-green-100]="eq.status === 'Ativo'" [class.text-green-800]="eq.status === 'Ativo'"
+                    [class.bg-indigo-100]="eq.status === 'Em Estoque'" [class.text-indigo-800]="eq.status === 'Em Estoque'"
+                    [class.bg-yellow-100]="eq.status === 'Em Manutenção'" [class.text-yellow-800]="eq.status === 'Em Manutenção'"
+                    [class.bg-red-100]="eq.status === 'Inativo'" [class.text-red-800]="eq.status === 'Inativo'"
+                    [class.bg-blue-100]="eq.status === 'Transferido'" [class.text-blue-800]="eq.status === 'Transferido'">
+                {{ eq.status }}
+              </span>
+            </td>
+
+            <td class="px-4 py-3.5 text-xs text-gray-600">
+              <div class="truncate max-w-[260px]" [title]="resumoItem(eq)">{{ resumoItem(eq) }}</div>
+              @if (eq.especificacao?.processador) {
+                <div class="text-[11px] text-gray-400 truncate max-w-[260px]" [title]="eq.especificacao.processador">
+                  {{ eq.especificacao.processador }}
+                </div>
+              }
+            </td>
+
+            <td class="px-4 py-3.5 text-center">
+              <button type="button"
+                      (click)="abrirDetalhes(eq)"
+                      class="px-3 py-1.5 bg-pge-soft text-pge-primary hover:bg-pge-primary hover:text-white rounded-md text-xs font-medium transition-colors">
+                Ver Especificações
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="px-6 py-8 text-center text-gray-500 text-sm">
+              @if (carregando) {
+                Carregando equipamentos vinculados...
+              } @else {
+                Nenhum equipamento está vinculado automaticamente ao seu e-mail ou nome no inventário atual.
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- MODAL: ESPECIFICAÇÕES TÉCNICAS DA MÁQUINA -->
+  @if (mostrarModalDetalhes && equipamentoDetalhes) {
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 bg-pge-thead text-white flex justify-between items-center">
+          <div>
+            <h2 class="text-lg font-bold text-white">{{ equipamentoDetalhes.nome }}</h2>
+            <p class="text-xs text-white/80 font-mono">
+              Hostname: {{ equipamentoDetalhes.hostname || '—' }} |
+              Patrimônio: {{ equipamentoDetalhes.numero_patrimonio || 'Não cadastrado' }} |
+              Serial: {{ equipamentoDetalhes.numero_serie || '—' }}
+            </p>
+          </div>
+          <button type="button" (click)="fecharDetalhes()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-6 text-sm">
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">
+              Localização &amp; Responsável
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-gray-50 p-4 rounded-md border border-gray-200">
+              <div><span class="font-medium text-gray-600">Tipo:</span> {{ equipamentoDetalhes.tipo || '—' }}</div>
+              <div><span class="font-medium text-gray-600">Quantidade:</span> {{ equipamentoDetalhes.quantidade || 1 }} un.</div>
+              <div><span class="font-medium text-gray-600">Setor:</span> {{ equipamentoDetalhes.setor || '—' }}</div>
+              <div><span class="font-medium text-gray-600">Usuário:</span> {{ equipamentoDetalhes.especificacao?.usuario_nome || '—' }}</div>
+              <div><span class="font-medium text-gray-600">Login AD:</span> {{ equipamentoDetalhes.especificacao?.usuario_login || '—' }}</div>
+              <div><span class="font-medium text-gray-600">E-mail:</span> {{ equipamentoDetalhes.especificacao?.usuario_email || '—' }}</div>
+              <div><span class="font-medium text-gray-600">Cargo:</span> {{ equipamentoDetalhes.especificacao?.usuario_cargo || '—' }}</div>
+              <div>
+                <span class="font-medium text-gray-600">Última Coleta:</span>
+                {{ equipamentoDetalhes.especificacao?.data_coleta ? (equipamentoDetalhes.especificacao.data_coleta | date:'dd/MM/yyyy HH:mm') : '—' }}
+              </div>
+              @if (perfil?.nivel_acesso === 'superadmin') {
+                <div class="md:col-span-2 pt-2 mt-1 border-t border-gray-200/80 flex flex-wrap items-center gap-2">
+                  <span class="font-medium text-gray-600">Endereço IP:</span>
+                  <span class="font-mono font-semibold text-pge-navy">
+                    {{ equipamentoDetalhes.especificacao?.endereco_ip || '—' }}
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-amber-100 text-amber-900 border border-amber-300">
+                    Nível 100
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+
+          @if (itensDetalhesAlmoxarifado(equipamentoDetalhes.detalhes_almoxarifado).length > 0) {
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-thead bg-pge-soft border-l-4 border-pge-thead px-3 py-1.5 rounded-r mb-2.5">
+                Detalhes do Almoxarifado
+              </h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-gray-50 p-4 rounded-md border border-gray-200">
+                @for (det of itensDetalhesAlmoxarifado(equipamentoDetalhes.detalhes_almoxarifado); track det.rotulo) {
+                  <div [class.md:col-span-2]="det.rotulo === 'Observações'">
+                    <span class="font-medium text-gray-600">{{ det.rotulo }}:</span> {{ det.valor }}
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (temEspecificacoesHardware(equipamentoDetalhes.especificacao)) {
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-thead bg-pge-soft border-l-4 border-pge-thead px-3 py-1.5 rounded-r mb-2.5">
+                Hardware &amp; Armazenamento
+              </h3>
+              <div class="space-y-2 bg-gray-50 p-4 rounded-md border border-gray-200">
+                <div><span class="font-medium text-gray-600">Processador:</span> {{ equipamentoDetalhes.especificacao.processador || '—' }}</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div><span class="font-medium text-gray-600">RAM Total:</span> {{ equipamentoDetalhes.especificacao.ram_total || '—' }}</div>
+                  <div><span class="font-medium text-gray-600">BIOS:</span> {{ equipamentoDetalhes.especificacao.bios || '—' }}</div>
+                </div>
+                <div><span class="font-medium text-gray-600">Slots de Memória:</span> {{ equipamentoDetalhes.especificacao.slots_memoria || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Placa de Vídeo:</span> {{ equipamentoDetalhes.especificacao.placas_video || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Discos Físicos:</span> {{ equipamentoDetalhes.especificacao.discos_fisicos || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Partições Lógicas:</span> {{ equipamentoDetalhes.especificacao.particoes_logicas || '—' }}</div>
+              </div>
+            </div>
+          }
+
+          @if (!equipamentoDetalhes.categoria || equipamentoDetalhes.categoria === 'computador' || equipamentoDetalhes.monitores?.length) {
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">
+                Monitores Conectados ({{ equipamentoDetalhes.monitores?.length || 0 }})
+              </h3>
+              @if (equipamentoDetalhes.monitores?.length) {
+                <div class="space-y-2">
+                  @for (mon of equipamentoDetalhes.monitores; track mon.id) {
+                    <div class="bg-gray-50 p-3 rounded-md border border-gray-200 flex justify-between items-center">
+                      <div>
+                        <span class="font-medium text-gray-800">Monitor {{ mon.posicao }}:</span>
+                        {{ mon.fabricante || '' }} {{ mon.modelo || 'Modelo não identificado' }}
+                      </div>
+                      <span class="text-xs font-mono text-gray-500">Serial: {{ mon.numero_serie || '—' }}</span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="text-gray-500 text-xs italic">Nenhum monitor identificado via EDID na última coleta.</p>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end">
+          <button type="button" (click)="fecharDetalhes()" class="px-4 py-2 bg-gray-800 text-white hover:bg-gray-900 rounded-md text-sm font-medium transition-colors">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

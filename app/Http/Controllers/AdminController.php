@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Equipamento;
 use App\Models\Funcionario;
+use App\Models\LogAtividade;
 use App\Models\Movimentacao;
 use App\Models\TipoMovimentacao;
 use App\Models\Unidade;
@@ -51,7 +52,7 @@ class AdminController extends Controller
         }
 
         $usuarios = $query
-            ->orderByRaw("CASE WHEN nivel_acesso = 'admin' THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN nivel_acesso = 'superadmin' THEN 0 WHEN nivel_acesso = 'admin' THEN 1 ELSE 2 END")
             ->orderBy('nome')
             ->get();
 
@@ -59,7 +60,8 @@ class AdminController extends Controller
         $totalUsuarios = Funcionario::count();
         $ativos = Funcionario::where('situacao', 'ativo')->count();
         $bloqueadosInativos = $totalUsuarios - $ativos;
-        $admins = Funcionario::where('nivel_acesso', 'admin')->count();
+        $masters = Funcionario::where('nivel_acesso', 'superadmin')->count();
+        $admins = Funcionario::whereIn('nivel_acesso', ['admin', 'superadmin'])->count();
         $operadores = Funcionario::where('nivel_acesso', 'operador')->count();
         $sessoesAtivas = DB::table('personal_access_tokens')
             ->where('tokenable_type', Funcionario::class)
@@ -101,6 +103,7 @@ class AdminController extends Controller
                 'total_usuarios'      => $totalUsuarios,
                 'ativos'              => $ativos,
                 'bloqueados_inativos' => $bloqueadosInativos,
+                'masters'             => $masters,
                 'admins'              => $admins,
                 'operadores'          => $operadores,
                 'sessoes_ativas'      => $sessoesAtivas,
@@ -121,7 +124,16 @@ class AdminController extends Controller
 
         $dados = $request->validate([
             'nome'         => 'required|string|max:255',
-            'cpf'          => 'required|digits:11|unique:funcionarios,cpf',
+            'cpf'          => [
+                'required',
+                'digits:11',
+                'unique:funcionarios,cpf',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (!$this->cpfValido((string) $value)) {
+                        $fail('O CPF informado é inválido. Verifique os dígitos.');
+                    }
+                },
+            ],
             'email'        => 'nullable|email|max:255|unique:funcionarios,email',
             'unidade_id'   => 'nullable|integer|exists:unidades,id',
             'setor'        => 'nullable|string|max:255',
@@ -153,6 +165,15 @@ class AdminController extends Controller
             'senha'        => Hash::make($dados['senha']),
         ]);
 
+        if ($request->user()) {
+            $setorInfo = $funcionario->setor ? ", setor: {$funcionario->setor}" : '';
+            LogAtividade::create([
+                'funcionario_ti_id' => $request->user()->id,
+                'tipo_acao'         => 'Criação de Usuário',
+                'detalhes'          => "Criou o acesso de {$funcionario->nome} (perfil: {$funcionario->nivel_acesso}, situação: {$funcionario->situacao}{$setorInfo}).",
+            ]);
+        }
+
         return response()->json([
             'message' => 'Usuário criado com sucesso!',
             'usuario' => $funcionario->load('unidade'),
@@ -183,7 +204,19 @@ class AdminController extends Controller
 
         $dados = $request->validate([
             'nome'         => 'sometimes|required|string|max:255',
-            'cpf'          => 'sometimes|required|digits:11|unique:funcionarios,cpf,' . $id,
+            'cpf'          => [
+                'sometimes',
+                'required',
+                'digits:11',
+                'unique:funcionarios,cpf,' . $id,
+                function (string $attribute, mixed $value, \Closure $fail) use ($funcionario) {
+                    $novoCpf = (string) $value;
+                    // Permite manter um CPF legado já existente caso o admin esteja editando apenas outros campos
+                    if ($novoCpf !== (string) $funcionario->cpf && !$this->cpfValido($novoCpf)) {
+                        $fail('O CPF informado é inválido. Verifique os dígitos.');
+                    }
+                },
+            ],
             'email'        => 'sometimes|nullable|email|max:255|unique:funcionarios,email,' . $id,
             'unidade_id'   => 'sometimes|nullable|integer|exists:unidades,id',
             'setor'        => 'sometimes|nullable|string|max:255',
@@ -197,12 +230,30 @@ class AdminController extends Controller
         ]);
 
         $usuarioLogado = $request->user();
+
+        // Blindagem Break-Glass: nenhum admin comum pode alterar uma conta Master (Nível 100)
+        if ($funcionario->isMaster() && (!$usuarioLogado || !$usuarioLogado->isMaster())) {
+            return response()->json([
+                'message' => 'Conta protegida (Master — Nível 100). Administradores não possuem autoridade sobre este acesso.',
+            ], 403);
+        }
+
+        // Mesmo o próprio Master não pode rebaixar ou bloquear sua conta pela tela web (gerido via CLI)
+        if ($funcionario->isMaster()) {
+            unset($dados['nivel_acesso']);
+            if (isset($dados['situacao']) && $dados['situacao'] !== 'ativo') {
+                return response()->json([
+                    'message' => 'A situação da conta Master (Nível 100) só pode ser alterada pelo terminal do servidor.',
+                ], 422);
+            }
+        }
+
         $novoNivel = $dados['nivel_acesso'] ?? $funcionario->nivel_acesso;
         $novaSituacao = $dados['situacao'] ?? $funcionario->situacao;
 
         // Impede auto-rebaixamento ou auto-bloqueio do administrador logado
         if ($usuarioLogado && (int) $usuarioLogado->id === (int) $funcionario->id) {
-            if ($novoNivel !== 'admin') {
+            if (!in_array($novoNivel, ['admin', 'superadmin'], true)) {
                 return response()->json([
                     'message' => 'Você não pode remover seu próprio privilégio de administrador.',
                 ], 422);
@@ -216,12 +267,12 @@ class AdminController extends Controller
 
         // Impede deixar o sistema sem nenhum administrador ativo
         if (
-            $funcionario->nivel_acesso === 'admin'
+            $funcionario->isAdminOuSuperior()
             && $funcionario->situacao === 'ativo'
-            && ($novoNivel !== 'admin' || $novaSituacao !== 'ativo')
+            && (!in_array($novoNivel, ['admin', 'superadmin'], true) || $novaSituacao !== 'ativo')
         ) {
             $outrosAdminsAtivos = Funcionario::where('id', '!=', $funcionario->id)
-                ->where('nivel_acesso', 'admin')
+                ->whereIn('nivel_acesso', ['admin', 'superadmin'])
                 ->where('situacao', 'ativo')
                 ->count();
 
@@ -247,11 +298,26 @@ class AdminController extends Controller
                 $dados['perfil_id'] = $this->resolverPerfilId($dados['nivel_acesso']);
             }
 
-            $funcionario->update($dados);
+            $funcionario->fill($dados);
+            $camposAlterados = array_values(array_diff(array_keys($funcionario->getDirty()), ['perfil_id']));
+            $funcionario->save();
 
             $tokensRevogados = 0;
             if ($novaSituacao !== 'ativo') {
                 $tokensRevogados = $funcionario->tokens()->delete();
+            }
+
+            if ($usuarioLogado && (!empty($camposAlterados) || $tokensRevogados > 0)) {
+                $listaCampos = !empty($camposAlterados) ? implode(', ', $camposAlterados) : 'situação';
+                $detalhesEdicao = "Atualizou o cadastro de {$funcionario->nome} (campos: {$listaCampos}; perfil: {$funcionario->nivel_acesso}; situação: {$funcionario->situacao}).";
+                if ($tokensRevogados > 0) {
+                    $detalhesEdicao .= " {$tokensRevogados} sessão(ões) encerrada(s).";
+                }
+                LogAtividade::create([
+                    'funcionario_ti_id' => $usuarioLogado->id,
+                    'tipo_acao'         => 'Edição de Usuário',
+                    'detalhes'          => $detalhesEdicao,
+                ]);
             }
 
             DB::commit();
@@ -285,6 +351,12 @@ class AdminController extends Controller
             return response()->json(['message' => 'Usuário não encontrado.'], 404);
         }
 
+        if ($funcionario->isMaster() && (!$request->user() || !$request->user()->isMaster())) {
+            return response()->json([
+                'message' => 'Conta protegida (Master — Nível 100). Administradores não possuem autoridade para redefinir esta senha.',
+            ], 403);
+        }
+
         $dados = $request->validate([
             'senha'           => 'required|string|min:6|max:100',
             'revogar_sessoes' => 'sometimes|boolean',
@@ -312,6 +384,18 @@ class AdminController extends Controller
             }
         }
 
+        if ($request->user()) {
+            $detalhesSenha = "Redefiniu a senha de {$funcionario->nome} pelo Painel Admin.";
+            if ($tokensRevogados > 0) {
+                $detalhesSenha .= " {$tokensRevogados} sessão(ões) encerrada(s).";
+            }
+            LogAtividade::create([
+                'funcionario_ti_id' => $request->user()->id,
+                'tipo_acao'         => 'Redefinição de Senha',
+                'detalhes'          => $detalhesSenha,
+            ]);
+        }
+
         return response()->json([
             'message' => 'Senha redefinida com sucesso!' . ($tokensRevogados > 0 ? " {$tokensRevogados} sessão(ões) encerrada(s)." : ''),
         ], 200);
@@ -329,11 +413,26 @@ class AdminController extends Controller
         }
 
         $usuarioLogado = $request->user();
+
+        if ($funcionario->isMaster() && (!$usuarioLogado || !$usuarioLogado->isMaster())) {
+            return response()->json([
+                'message' => 'Conta protegida (Master — Nível 100). Administradores não possuem autoridade para revogar sessões deste acesso.',
+            ], 403);
+        }
+
         if ($usuarioLogado && (int) $usuarioLogado->id === (int) $funcionario->id) {
             $tokenAtualId = $usuarioLogado->currentAccessToken()?->id;
             $removidos = $funcionario->tokens()
                 ->when($tokenAtualId, fn ($q) => $q->where('id', '!=', $tokenAtualId))
                 ->delete();
+
+            if ($removidos > 0) {
+                LogAtividade::create([
+                    'funcionario_ti_id' => $usuarioLogado->id,
+                    'tipo_acao'         => 'Revogação de Sessões',
+                    'detalhes'          => "Encerrou {$removidos} outra(s) sessão(ões) ativa(s) da própria conta.",
+                ]);
+            }
 
             return response()->json([
                 'message' => $removidos > 0
@@ -343,6 +442,14 @@ class AdminController extends Controller
         }
 
         $removidos = $funcionario->tokens()->delete();
+
+        if ($usuarioLogado && $removidos > 0) {
+            LogAtividade::create([
+                'funcionario_ti_id' => $usuarioLogado->id,
+                'tipo_acao'         => 'Revogação de Sessões',
+                'detalhes'          => "Encerrou {$removidos} sessão(ões) ativa(s) de {$funcionario->nome}.",
+            ]);
+        }
 
         return response()->json([
             'message' => $removidos > 0
@@ -481,11 +588,36 @@ class AdminController extends Controller
     }
 
     /**
+     * Valida CPF brasileiro (11 dígitos, bloqueio de sequências repetidas e dígitos verificadores módulo 11).
+     */
+    private function cpfValido(string $cpf): bool
+    {
+        $cpf = preg_replace('/\D+/', '', $cpf);
+
+        if (strlen($cpf) !== 11 || preg_match('/^(\d)\1{10}$/', $cpf)) {
+            return false;
+        }
+
+        for ($t = 9; $t < 11; $t++) {
+            $soma = 0;
+            for ($i = 0; $i < $t; $i++) {
+                $soma += (int) $cpf[$i] * (($t + 1) - $i);
+            }
+            $digito = ((10 * $soma) % 11) % 10;
+            if ((int) $cpf[$t] !== $digito) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Garante sincronia de perfil_id com nivel_acesso na tabela perfis_acesso.
      */
     private function resolverPerfilId(string $nivelAcesso): int
     {
-        $desejado = $nivelAcesso === 'admin' ? 1 : 2;
+        $desejado = in_array($nivelAcesso, ['admin', 'superadmin'], true) ? 1 : 2;
         if (DB::table('perfis_acesso')->where('id', $desejado)->exists()) {
             return $desejado;
         }

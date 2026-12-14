@@ -16,6 +16,7 @@ class Movimentacao extends Model
         'tipo_movimentacao_id',
         'solicitante_id',
         'solicitante_nome',
+        'solicitante_email',
         'cadastrador_id',
         'setor_origem',
         'setor_destino',

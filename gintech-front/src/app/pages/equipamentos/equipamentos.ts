@@ -4,6 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { EquipamentoService } from '../../services/equipamento.service';
 
 type TipoMovimentacaoForm = 'transferencia' | 'manutencao' | 'retorno' | 'baixa';
+type CategoriaEquipamento = 'computador' | 'monitor' | 'periferico' | 'rede_impressao' | 'outro';
+
+interface SolicitanteDetalhado {
+  nome: string;
+  email: string | null;
+  setor: string | null;
+}
 
 @Component({
   selector: 'app-equipamentos',
@@ -18,12 +25,68 @@ export class EquipamentosComponent implements OnInit {
   totalAtivos = 0;
   totalManutencao = 0;
   totalTransferidos = 0;
+  totalEstoque = 0;
+  totalInativos = 0;
   totalGeral = 0;
 
   mensagemSucesso = '';
 
+  // Categorias dinâmicas do almoxarifado
+  readonly categoriasCadastro: {
+    id: CategoriaEquipamento;
+    label: string;
+    subtitulo: string;
+    tiposSugeridos: string[];
+  }[] = [
+    {
+      id: 'computador',
+      label: 'Computador',
+      subtitulo: 'Notebook, Desktop, Mini PC',
+      tiposSugeridos: ['Notebook', 'Desktop', 'Mini PC', 'Workstation', 'All-in-One', 'Servidor']
+    },
+    {
+      id: 'monitor',
+      label: 'Monitor',
+      subtitulo: 'Telas e displays',
+      tiposSugeridos: ['Monitor']
+    },
+    {
+      id: 'periferico',
+      label: 'Periférico',
+      subtitulo: 'Mouse, teclado, headset...',
+      tiposSugeridos: [
+        'Mouse',
+        'Teclado',
+        'Kit Teclado e Mouse',
+        'Headset',
+        'Webcam',
+        'Dock Station',
+        'Carregador / Fonte',
+        'Cabo / Adaptador',
+        'Hub USB',
+        'Suporte',
+        'Nobreak',
+        'Estabilizador'
+      ]
+    },
+    {
+      id: 'rede_impressao',
+      label: 'Impressora / Rede',
+      subtitulo: 'Impressora, scanner, switch',
+      tiposSugeridos: ['Impressora', 'Multifuncional', 'Scanner', 'Switch', 'Roteador', 'Access Point', 'Telefone IP']
+    },
+    {
+      id: 'outro',
+      label: 'Outro Item',
+      subtitulo: 'Demais itens do almoxarifado',
+      tiposSugeridos: ['Outro']
+    }
+  ];
+
   // Modal de Criar / Editar
   mostrarModal = false;
+  salvandoCadastro = false;
+  erroCadastro = '';
   equipamentoAtual: any = {};
 
   // Modal de Especificações Técnicas
@@ -42,6 +105,7 @@ export class EquipamentosComponent implements OnInit {
 
   setoresSugeridos: string[] = [];
   solicitantesSugeridos: string[] = [];
+  solicitantesDetalhados: SolicitanteDetalhado[] = [];
   categoriasManutencao: string[] = [
     'Hardware',
     'Software / SO',
@@ -62,16 +126,20 @@ export class EquipamentosComponent implements OnInit {
     tipo: TipoMovimentacaoForm;
     setor_destino: string;
     solicitante_nome: string;
+    solicitante_email: string;
     categoria: string;
     motivo: string;
-    status_transferencia: 'Transferido' | 'Ativo';
+    status_transferencia: 'Transferido' | 'Ativo' | 'Em Estoque';
+    quantidade: number;
   } = {
     tipo: 'transferencia',
     setor_destino: '',
     solicitante_nome: '',
+    solicitante_email: '',
     categoria: '',
     motivo: '',
-    status_transferencia: 'Transferido'
+    status_transferencia: 'Transferido',
+    quantidade: 1
   };
 
   // Modal de Histórico de Movimentações (Logs do Equipamento)
@@ -134,6 +202,10 @@ export class EquipamentosComponent implements OnInit {
         this.totalAtivos = resposta.resumo.ativos;
         this.totalManutencao = resposta.resumo.manutencao;
         this.totalTransferidos = resposta.resumo.transferidos || 0;
+        this.totalEstoque = resposta.resumo.estoque || 0;
+        this.totalInativos =
+          resposta.resumo.inativos ??
+          Math.max(0, this.totalGeral - this.totalAtivos - this.totalManutencao - this.totalTransferidos - this.totalEstoque);
       }
     });
   }
@@ -143,6 +215,7 @@ export class EquipamentosComponent implements OnInit {
       next: (opcoes) => {
         this.setoresSugeridos = opcoes.setores || [];
         this.solicitantesSugeridos = opcoes.solicitantes || [];
+        this.solicitantesDetalhados = opcoes.solicitantes_detalhados || [];
         if (opcoes.categorias_manutencao?.length) {
           this.categoriasManutencao = opcoes.categorias_manutencao;
         }
@@ -187,20 +260,227 @@ export class EquipamentosComponent implements OnInit {
     this.carregarDados();
   }
 
+  // --- HELPERS DE CATEGORIA, ESTOQUE HÍBRIDO E DETALHES ---
+
+  inferirCategoria(item?: any): CategoriaEquipamento {
+    const cat = item?.categoria;
+    if (cat === 'computador' || cat === 'monitor' || cat === 'periferico' || cat === 'rede_impressao' || cat === 'outro') {
+      return cat;
+    }
+
+    const tipo = (item?.tipo || '').toLowerCase();
+    if (/notebook|desktop|computador|workstation|servidor|mini\s*pc|all-in-one|\bpc\b|cpu/.test(tipo)) {
+      return 'computador';
+    }
+    if (/monitor|tela|display/.test(tipo)) {
+      return 'monitor';
+    }
+    if (/impressora|scanner|multifuncional|switch|roteador|access\s*point|telefone|rede|modem/.test(tipo)) {
+      return 'rede_impressao';
+    }
+    if (/mouse|teclado|headset|fone|webcam|dock|carregador|fonte|cabo|adaptador|hub|suporte|nobreak|estabilizador|perif/.test(tipo)) {
+      return 'periferico';
+    }
+
+    return item?.id ? 'computador' : 'computador';
+  }
+
+  rotuloCategoria(cat?: string, tipo?: string): string {
+    const resolvida = this.inferirCategoria({ categoria: cat, tipo });
+    const encontrada = this.categoriasCadastro.find(c => c.id === resolvida);
+    return encontrada ? encontrada.label : 'Equipamento';
+  }
+
+  getTiposParaCategoria(cat: CategoriaEquipamento): string[] {
+    const base = this.categoriasCadastro.find(c => c.id === cat)?.tiposSugeridos || [];
+    const extrasDaBase = this.tiposDisponiveis.filter(t => this.inferirCategoria({ tipo: t }) === cat);
+    return Array.from(new Set([...extrasDaBase, ...base]));
+  }
+
+  temIdentificadorIndividualCadastro(): boolean {
+    return !!(
+      this.equipamentoAtual?.numero_patrimonio?.toString().trim() ||
+      this.equipamentoAtual?.numero_serie?.toString().trim()
+    );
+  }
+
+  aoAlterarIdentificadorCadastro() {
+    if (this.temIdentificadorIndividualCadastro()) {
+      this.equipamentoAtual.quantidade = 1;
+    }
+  }
+
+  aoSelecionarCategoria(cat: CategoriaEquipamento) {
+    const anterior = this.equipamentoAtual.categoria;
+    this.equipamentoAtual.categoria = cat;
+
+    if (anterior !== cat) {
+      const tiposDaNova = this.getTiposParaCategoria(cat);
+      if (!this.equipamentoAtual.id && (!this.equipamentoAtual.tipo || !tiposDaNova.includes(this.equipamentoAtual.tipo))) {
+        this.equipamentoAtual.tipo = tiposDaNova[0] || '';
+      }
+    }
+  }
+
+  private buscarSolicitantePorNome(nome: string): SolicitanteDetalhado | undefined {
+    const alvo = (nome || '').trim().toLowerCase();
+    if (!alvo) return undefined;
+    return this.solicitantesDetalhados.find(s => s.nome.toLowerCase() === alvo);
+  }
+
+  aoAlterarSolicitanteMovimentacao() {
+    const encontrado = this.buscarSolicitantePorNome(this.movimentacaoForm.solicitante_nome);
+    if (encontrado) {
+      if (encontrado.email) {
+        this.movimentacaoForm.solicitante_email = encontrado.email;
+      }
+      if (this.movimentacaoForm.tipo === 'transferencia' && encontrado.setor && !this.movimentacaoForm.setor_destino) {
+        this.movimentacaoForm.setor_destino = encontrado.setor;
+      }
+    }
+  }
+
+  aoAlterarStatusTransferencia() {
+    if (this.movimentacaoForm.status_transferencia === 'Em Estoque') {
+      if (!this.movimentacaoForm.setor_destino || this.movimentacaoForm.setor_destino === this.equipamentoMovimentacao?.setor) {
+        this.movimentacaoForm.setor_destino = 'Almoxarifado';
+      }
+      this.movimentacaoForm.solicitante_nome = '';
+      this.movimentacaoForm.solicitante_email = '';
+    }
+  }
+
+  itensDetalhesAlmoxarifado(detalhes: Record<string, any> | null | undefined): { rotulo: string; valor: string }[] {
+    if (!detalhes || typeof detalhes !== 'object') return [];
+    const mapaRotulos: Record<string, string> = {
+      marca_modelo: 'Marca / Modelo',
+      polegadas: 'Tamanho (Polegadas)',
+      resolucao: 'Resolução',
+      entradas: 'Entradas / Conexões',
+      conexao: 'Tipo de Conexão',
+      ip_rede: 'IP / Endereço de Rede',
+      conectividade: 'Conectividade',
+      observacoes: 'Observações'
+    };
+
+    return Object.entries(detalhes)
+      .filter(([, valor]) => valor !== null && valor !== undefined && String(valor).trim() !== '')
+      .map(([chave, valor]) => ({
+        rotulo: mapaRotulos[chave] || chave,
+        valor: String(valor)
+      }));
+  }
+
+  temEspecificacoesHardware(esp: any): boolean {
+    if (!esp) return false;
+    return !!(
+      esp.processador ||
+      esp.ram_total ||
+      esp.bios ||
+      esp.slots_memoria ||
+      esp.placas_video ||
+      esp.discos_fisicos ||
+      esp.particoes_logicas
+    );
+  }
+
+  // --- MODAL CRIAR / EDITAR ---
+
+  get ehAdminOuMaster(): boolean {
+    return this.nivelAcesso === 'admin' || this.nivelAcesso === 'superadmin';
+  }
+
+  get ehMaster(): boolean {
+    return this.nivelAcesso === 'superadmin';
+  }
+
   abrirModal(item?: any) {
-    this.equipamentoAtual = item ? { ...item } : { status: 'Ativo' };
+    if (!item && !this.ehAdminOuMaster) {
+      return;
+    }
+
+    this.erroCadastro = '';
+    this.salvandoCadastro = false;
+    this.carregarOpcoesMovimentacao();
+
+    if (item) {
+      const cat = this.inferirCategoria(item);
+      this.equipamentoAtual = {
+        id: item.id,
+        nome: item.nome || '',
+        hostname: item.hostname || '',
+        numero_patrimonio: item.numero_patrimonio || '',
+        numero_serie: item.numero_serie || '',
+        tipo: item.tipo || '',
+        categoria: cat,
+        status: item.status || 'Ativo',
+        setor: item.setor || '',
+        quantidade: item.quantidade || 1,
+        organizacao_id: item.organizacao_id || 1,
+        detalhes_almoxarifado: {
+          marca_modelo: item.detalhes_almoxarifado?.marca_modelo || '',
+          polegadas: item.detalhes_almoxarifado?.polegadas || '',
+          resolucao: item.detalhes_almoxarifado?.resolucao || '',
+          entradas: item.detalhes_almoxarifado?.entradas || '',
+          conexao: item.detalhes_almoxarifado?.conexao || '',
+          ip_rede: item.detalhes_almoxarifado?.ip_rede || '',
+          conectividade: item.detalhes_almoxarifado?.conectividade || '',
+          observacoes: item.detalhes_almoxarifado?.observacoes || ''
+        },
+        especificacao: {
+          fabricante_modelo: item.especificacao?.fabricante_modelo || '',
+          processador: item.especificacao?.processador || '',
+          ram_total: item.especificacao?.ram_total || '',
+          discos_fisicos: item.especificacao?.discos_fisicos || ''
+        },
+        motivo: ''
+      };
+    } else {
+      this.equipamentoAtual = {
+        nome: '',
+        hostname: '',
+        numero_patrimonio: '',
+        numero_serie: '',
+        tipo: 'Notebook',
+        categoria: 'computador' as CategoriaEquipamento,
+        status: 'Em Estoque',
+        setor: 'Almoxarifado',
+        quantidade: 1,
+        organizacao_id: 1,
+        detalhes_almoxarifado: {
+          marca_modelo: '',
+          polegadas: '',
+          resolucao: '',
+          entradas: '',
+          conexao: '',
+          ip_rede: '',
+          conectividade: '',
+          observacoes: ''
+        },
+        especificacao: {
+          fabricante_modelo: '',
+          processador: '',
+          ram_total: '',
+          discos_fisicos: ''
+        },
+        motivo: ''
+      };
+    }
+
     this.mostrarModal = true;
   }
 
   fecharModal() {
     this.mostrarModal = false;
     this.equipamentoAtual = {};
+    this.erroCadastro = '';
+    this.salvandoCadastro = false;
   }
 
   irParaMovimentacaoDaEdicao() {
-    const item = { ...this.equipamentoAtual };
+    const itemOriginal = this.equipamentos.find(e => e.id === this.equipamentoAtual.id) || { ...this.equipamentoAtual };
     this.fecharModal();
-    this.abrirMovimentacao(item);
+    this.abrirMovimentacao(itemOriginal);
   }
 
   abrirDetalhes(item: any) {
@@ -214,38 +494,103 @@ export class EquipamentosComponent implements OnInit {
   }
 
   salvar() {
-    if (this.equipamentoAtual.id) {
-      const payloadCadastral = {
-        nome: this.equipamentoAtual.nome,
-        hostname: this.equipamentoAtual.hostname,
-        numero_patrimonio: this.equipamentoAtual.numero_patrimonio,
-        numero_serie: this.equipamentoAtual.numero_serie,
-        tipo: this.equipamentoAtual.tipo,
-        organizacao_id: this.equipamentoAtual.organizacao_id || 1
-      };
+    this.erroCadastro = '';
 
-      this.equipamentoService.atualizar(this.equipamentoAtual.id, payloadCadastral).subscribe({
+    if (!this.equipamentoAtual.nome?.trim()) {
+      this.erroCadastro = 'Informe o nome ou modelo do equipamento/item.';
+      return;
+    }
+
+    if (!this.equipamentoAtual.tipo?.trim()) {
+      this.erroCadastro = 'Selecione ou informe o tipo do item.';
+      return;
+    }
+
+    const cat: CategoriaEquipamento = this.equipamentoAtual.categoria || 'computador';
+    const quantidadeFinal = this.temIdentificadorIndividualCadastro()
+      ? 1
+      : Math.max(1, Number(this.equipamentoAtual.quantidade) || 1);
+
+    // Monta detalhes específicos da categoria selecionada
+    const d = this.equipamentoAtual.detalhes_almoxarifado || {};
+    const detalhesLimpos: Record<string, string> = {};
+    if (cat === 'monitor') {
+      if (d.marca_modelo?.trim()) detalhesLimpos['marca_modelo'] = d.marca_modelo.trim();
+      if (d.polegadas?.trim()) detalhesLimpos['polegadas'] = d.polegadas.trim();
+      if (d.resolucao?.trim()) detalhesLimpos['resolucao'] = d.resolucao.trim();
+      if (d.entradas?.trim()) detalhesLimpos['entradas'] = d.entradas.trim();
+    } else if (cat === 'periferico') {
+      if (d.marca_modelo?.trim()) detalhesLimpos['marca_modelo'] = d.marca_modelo.trim();
+      if (d.conexao?.trim()) detalhesLimpos['conexao'] = d.conexao.trim();
+    } else if (cat === 'rede_impressao') {
+      if (d.marca_modelo?.trim()) detalhesLimpos['marca_modelo'] = d.marca_modelo.trim();
+      if (d.ip_rede?.trim()) detalhesLimpos['ip_rede'] = d.ip_rede.trim();
+      if (d.conectividade?.trim()) detalhesLimpos['conectividade'] = d.conectividade.trim();
+    } else if (cat === 'outro') {
+      if (d.marca_modelo?.trim()) detalhesLimpos['marca_modelo'] = d.marca_modelo.trim();
+    }
+    if (d.observacoes?.trim()) {
+      detalhesLimpos['observacoes'] = d.observacoes.trim();
+    }
+
+    const payloadBase: any = {
+      nome: this.equipamentoAtual.nome.trim(),
+      hostname: cat === 'computador' || cat === 'rede_impressao' ? (this.equipamentoAtual.hostname?.trim() || null) : null,
+      numero_patrimonio: this.equipamentoAtual.numero_patrimonio?.trim() || null,
+      numero_serie: this.equipamentoAtual.numero_serie?.trim() || null,
+      tipo: this.equipamentoAtual.tipo.trim(),
+      categoria: cat,
+      quantidade: quantidadeFinal,
+      detalhes_almoxarifado: Object.keys(detalhesLimpos).length > 0 ? detalhesLimpos : null,
+      organizacao_id: this.equipamentoAtual.organizacao_id || 1
+    };
+
+    if (cat === 'computador') {
+      const esp = this.equipamentoAtual.especificacao || {};
+      payloadBase.especificacao = {
+        fabricante_modelo: esp.fabricante_modelo?.trim() || null,
+        processador: esp.processador?.trim() || null,
+        ram_total: esp.ram_total?.trim() || null,
+        discos_fisicos: esp.discos_fisicos?.trim() || null
+      };
+    }
+
+    this.salvandoCadastro = true;
+
+    if (this.equipamentoAtual.id) {
+      this.equipamentoService.atualizar(this.equipamentoAtual.id, payloadBase).subscribe({
         next: () => {
+          this.salvandoCadastro = false;
           this.carregarDados();
+          this.carregarOpcoesMovimentacao();
           this.fecharModal();
           this.exibirSucesso('Dados cadastrais atualizados com sucesso!');
         },
-        error: (err) => alert('Erro ao salvar: ' + (err.error?.message || 'Verifique os dados'))
+        error: (err) => {
+          this.salvandoCadastro = false;
+          this.erroCadastro = err.error?.message || 'Erro ao salvar. Verifique os dados informados.';
+        }
       });
     } else {
       const payloadNovo = {
-        ...this.equipamentoAtual,
-        organizacao_id: 1
+        ...payloadBase,
+        status: this.equipamentoAtual.status || 'Em Estoque',
+        setor: this.equipamentoAtual.setor?.trim() || 'Almoxarifado',
+        motivo: this.equipamentoAtual.motivo?.trim() || null
       };
 
       this.equipamentoService.criar(payloadNovo).subscribe({
         next: () => {
+          this.salvandoCadastro = false;
           this.carregarDados();
           this.carregarOpcoesMovimentacao();
           this.fecharModal();
-          this.exibirSucesso('Equipamento cadastrado com sucesso!');
+          this.exibirSucesso('Item cadastrado no inventário/almoxarifado com sucesso!');
         },
-        error: (err) => alert('Erro ao salvar: ' + (err.error?.message || 'Verifique os dados'))
+        error: (err) => {
+          this.salvandoCadastro = false;
+          this.erroCadastro = err.error?.message || 'Erro ao cadastrar. Verifique os dados informados.';
+        }
       });
     }
   }
@@ -260,6 +605,12 @@ export class EquipamentosComponent implements OnInit {
   }
 
   // --- FLUXO DE MOVIMENTAÇÕES ---
+
+  ehLoteMovimentacao(): boolean {
+    const eq = this.equipamentoMovimentacao;
+    if (!eq) return false;
+    return (eq.quantidade || 1) > 1 && !eq.numero_patrimonio && !eq.numero_serie;
+  }
 
   abrirMovimentacao(item?: any) {
     this.erroMovimentacao = '';
@@ -280,9 +631,11 @@ export class EquipamentosComponent implements OnInit {
       tipo: tipoInicial,
       setor_destino: tipoInicial === 'retorno' ? (item?.setor || '') : '',
       solicitante_nome: item?.especificacao?.usuario_nome || '',
+      solicitante_email: item?.especificacao?.usuario_email || '',
       categoria: '',
       motivo: '',
-      status_transferencia: 'Transferido'
+      status_transferencia: item?.status === 'Em Estoque' ? 'Ativo' : 'Transferido',
+      quantidade: 1
     };
 
     this.mostrarModalMovimentacao = true;
@@ -321,9 +674,16 @@ export class EquipamentosComponent implements OnInit {
     this.resultadosBuscaEquipamento = [];
     this.termoBuscaEquipamento = '';
     this.erroMovimentacao = '';
+    this.movimentacaoForm.quantidade = 1;
 
+    if (item.status === 'Em Estoque') {
+      this.movimentacaoForm.status_transferencia = 'Ativo';
+    }
     if (!this.movimentacaoForm.solicitante_nome && item.especificacao?.usuario_nome) {
       this.movimentacaoForm.solicitante_nome = item.especificacao.usuario_nome;
+    }
+    if (!this.movimentacaoForm.solicitante_email && item.especificacao?.usuario_email) {
+      this.movimentacaoForm.solicitante_email = item.especificacao.usuario_email;
     }
     if (this.movimentacaoForm.tipo === 'retorno' && !this.movimentacaoForm.setor_destino) {
       this.movimentacaoForm.setor_destino = item.setor || '';
@@ -368,12 +728,26 @@ export class EquipamentosComponent implements OnInit {
       return;
     }
 
+    if (this.ehLoteMovimentacao()) {
+      const disponivel = this.equipamentoMovimentacao.quantidade || 1;
+      const qtd = Number(this.movimentacaoForm.quantidade) || 1;
+      if (qtd < 1 || qtd > disponivel) {
+        this.erroMovimentacao = `Informe uma quantidade entre 1 e ${disponivel}.`;
+        return;
+      }
+    }
+
     const payload: any = {
       equipamento_id: this.equipamentoMovimentacao.id,
       tipo: this.movimentacaoForm.tipo,
       solicitante_nome: this.movimentacaoForm.solicitante_nome?.trim() || null,
+      solicitante_email: this.movimentacaoForm.solicitante_email?.trim() || null,
       motivo: this.movimentacaoForm.motivo?.trim() || null
     };
+
+    if (this.ehLoteMovimentacao()) {
+      payload.quantidade = Number(this.movimentacaoForm.quantidade) || 1;
+    }
 
     if (this.movimentacaoForm.tipo === 'transferencia') {
       payload.setor_destino = this.movimentacaoForm.setor_destino.trim();
@@ -386,12 +760,12 @@ export class EquipamentosComponent implements OnInit {
 
     this.salvandoMovimentacao = true;
     this.equipamentoService.registrarMovimentacao(payload).subscribe({
-      next: () => {
+      next: (res) => {
         this.salvandoMovimentacao = false;
         this.fecharMovimentacao();
         this.carregarDados();
         this.carregarOpcoesMovimentacao();
-        this.exibirSucesso('Movimentação registrada e equipamento atualizado com sucesso!');
+        this.exibirSucesso(res?.message || 'Movimentação registrada e equipamento atualizado com sucesso!');
       },
       error: (err) => {
         this.salvandoMovimentacao = false;
@@ -438,7 +812,7 @@ export class EquipamentosComponent implements OnInit {
     const botao = event.currentTarget as HTMLElement;
     const rect = botao.getBoundingClientRect();
     const larguraMenu = 224;
-    const alturaEstimada = this.nivelAcesso === 'admin' ? 220 : 140;
+    const alturaEstimada = this.ehAdminOuMaster ? 220 : 140;
 
     const left = Math.max(8, rect.right - larguraMenu);
     const abrirParaCima = rect.bottom + alturaEstimada + 8 > window.innerHeight;

@@ -88,7 +88,21 @@
         }
       </a>
 
-      @if (nivelAcesso === 'admin') {
+      <a routerLink="/perfil"
+         routerLinkActive="bg-pge-rose text-white shadow-sm"
+         (click)="fecharMenuEmTelaCompacta()"
+         title="Meu Perfil"
+         class="flex items-center rounded-md text-sm font-medium text-white/90 hover:bg-pge-navyLight hover:text-white transition-colors"
+         [ngClass]="menuAberto ? 'gap-2.5 px-3.5 py-2.5' : 'justify-center py-2.5 px-2'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.65" stroke="currentColor" class="w-5 h-5 shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+        </svg>
+        @if (menuAberto) {
+          <span class="whitespace-nowrap">Meu Perfil</span>
+        }
+      </a>
+
+      @if (nivelAcesso === 'admin' || nivelAcesso === 'superadmin') {
         @if (menuAberto) {
           <div class="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/60">
             Gestão &amp; Auditoria
@@ -130,20 +144,35 @@
     <!-- Rodapé do Usuário -->
     <div class="border-t border-white/15 bg-black/10 space-y-2.5" [ngClass]="menuAberto ? 'p-4' : 'p-2.5 flex flex-col items-center'">
       @if (menuAberto) {
-        <div class="px-2">
-          <div class="text-sm font-medium text-white truncate">{{ nomeUsuario }}</div>
+        <a routerLink="/perfil"
+           routerLinkActive="bg-white/10"
+           (click)="fecharMenuEmTelaCompacta()"
+           title="Abrir Meu Perfil"
+           class="block px-2.5 py-2 rounded-md hover:bg-white/10 transition-colors group">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-sm font-medium text-white truncate">{{ nomeUsuario }}</div>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor"
+                 class="w-3.5 h-3.5 text-white/50 group-hover:text-white shrink-0 transition-colors">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+            </svg>
+          </div>
           <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-medium"
-                [ngClass]="nivelAcesso === 'admin'
-                  ? 'bg-pge-rose/35 text-white border border-white/25'
-                  : 'bg-white/15 text-white border border-white/25'">
-            {{ nivelAcesso === 'admin' ? 'Administrador' : 'Operador' }}
+                [ngClass]="nivelAcesso === 'superadmin'
+                  ? 'bg-amber-400/25 text-amber-100 border border-amber-300/60'
+                  : nivelAcesso === 'admin'
+                    ? 'bg-pge-rose/35 text-white border border-white/25'
+                    : 'bg-white/15 text-white border border-white/25'">
+            {{ nivelAcesso === 'superadmin' ? 'Master (Nível 100)' : nivelAcesso === 'admin' ? 'Administrador' : 'Operador' }}
           </span>
-        </div>
+        </a>
       } @else {
-        <div [title]="nomeUsuario + ' (' + (nivelAcesso === 'admin' ? 'Administrador' : 'Operador') + ')'"
-             class="w-9 h-9 rounded-full bg-white/15 border border-white/40 flex items-center justify-center text-xs font-bold text-white select-none">
+        <a routerLink="/perfil"
+           routerLinkActive="ring-2 ring-pge-rose"
+           (click)="fecharMenuEmTelaCompacta()"
+           [title]="nomeUsuario + ' (' + (nivelAcesso === 'superadmin' ? 'Master — Nível 100' : nivelAcesso === 'admin' ? 'Administrador' : 'Operador') + ') — Abrir Meu Perfil'"
+           class="w-9 h-9 rounded-full bg-white/15 border border-white/40 hover:bg-white/25 flex items-center justify-center text-xs font-bold text-white select-none transition-colors">
           {{ iniciaisUsuario }}
-        </div>
+        </a>
       }
 
       <button (click)="sair()"
@@ -243,7 +272,7 @@
             <span class="w-2 h-2 rounded-full bg-es-blue"></span>
             <span class="w-2 h-2 rounded-full bg-es-pink border border-white"></span>
           </span>
-          <span class="hidden sm:inline">Bandeira ES</span>
+          <span class="hidden sm:inline">Espírito Santo</span>
         </button>
       </div>
     </div>

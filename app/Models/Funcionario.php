@@ -31,6 +31,16 @@ class Funcionario extends Model
         'remember_token',
     ];
 
+    public function isMaster(): bool
+    {
+        return $this->nivel_acesso === 'superadmin';
+    }
+
+    public function isAdminOuSuperior(): bool
+    {
+        return in_array($this->nivel_acesso, ['admin', 'superadmin'], true);
+    }
+
     public function unidade()
     {
         return $this->belongsTo(Unidade::class);

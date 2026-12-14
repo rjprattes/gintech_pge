@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipamentoController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\MovimentacaoController;
+use App\Http\Controllers\PerfilController;
 
 // Rota pública de login
 Route::post('/login', [AuthController::class, 'login']);
@@ -17,18 +18,22 @@ Route::middleware('auth:sanctum')->group(function () {
     // Dashboard (visão geral e resumo público de movimentações recentes)
     Route::get('/dashboard', [DashboardController::class, 'index']);
 
-    // Equipamentos (visualização, cadastro e edição cadastral)
+    // Perfil do próprio usuário autenticado (operador ou admin)
+    Route::get('/perfil', [PerfilController::class, 'show']);
+    Route::patch('/perfil/senha', [PerfilController::class, 'alterarSenha']);
+
+    // Equipamentos (visualização e edição cadastral)
     Route::get('/equipamentos', [EquipamentoController::class, 'index']);
     Route::get('/equipamentos/{equipamento}', [EquipamentoController::class, 'show']);
-    Route::post('/equipamentos', [EquipamentoController::class, 'store']);
     Route::put('/equipamentos/{equipamento}', [EquipamentoController::class, 'update']);
 
     // Movimentações (opções de preenchimento e registro)
     Route::get('/movimentacoes/opcoes', [MovimentacaoController::class, 'opcoes']);
     Route::post('/movimentacoes', [MovimentacaoController::class, 'store']);
 
-    // Rotas exclusivas de Admin (exclusão, restauração, logs e painel de administração)
+    // Rotas exclusivas de Admin (cadastro de equipamentos, exclusão, restauração, logs e painel de administração)
     Route::middleware('admin')->group(function () {
+        Route::post('/equipamentos', [EquipamentoController::class, 'store']);
         Route::delete('/equipamentos/{id}', [EquipamentoController::class, 'destroy']);
         Route::post('/equipamentos/{id}/restaurar', [EquipamentoController::class, 'restore']);
         Route::get('/equipamentos/{id}/movimentacoes', [MovimentacaoController::class, 'porEquipamento']);

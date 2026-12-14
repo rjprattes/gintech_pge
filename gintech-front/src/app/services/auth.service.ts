@@ -20,4 +20,17 @@ export class AuthService {
       })
     );
   }
+
+  obterPerfil() {
+    return this.http.get<any>(`${this.apiUrl}/perfil`);
+  }
+
+  alterarMinhaSenha(dados: {
+    senha_atual: string;
+    nova_senha: string;
+    nova_senha_confirmation: string;
+    revogar_outras_sessoes: boolean;
+  }) {
+    return this.http.patch<any>(`${this.apiUrl}/perfil/senha`, dados);
+  }
 }

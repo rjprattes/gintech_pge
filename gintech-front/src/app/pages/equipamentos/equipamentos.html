@@ -4,13 +4,15 @@
 
     <div class="flex flex-wrap items-center gap-2">
       @if (!painelResumoAberto || telaCompactaResumo) {
-        <button type="button" (click)="abrirModal()"
-                class="bg-pge-primary text-white px-3 py-2 rounded-md hover:bg-pge-primaryDark text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
-          </svg>
-          <span>Novo Equipamento</span>
-        </button>
+        @if (ehAdminOuMaster) {
+          <button type="button" (click)="abrirModal()"
+                  class="bg-pge-primary text-white px-3 py-2 rounded-md hover:bg-pge-primaryDark text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+            </svg>
+            <span>Novo Equipamento</span>
+          </button>
+        }
 
         <button type="button" (click)="abrirMovimentacao()"
                 class="bg-emerald-600 text-white px-3 py-2 rounded-md hover:bg-emerald-700 text-sm font-medium transition-colors shadow-sm inline-flex items-center gap-1.5">
@@ -70,7 +72,7 @@
 
       <div class="bg-white rounded-lg shadow-sm border border-red-200 p-3.5 border-l-4 border-l-red-500 col-span-2 sm:col-span-1">
         <h3 class="text-xs font-medium text-red-600">Inativos</h3>
-        <p class="text-2xl font-bold text-gray-800 mt-0.5">{{ totalGeral - totalAtivos - totalManutencao - totalTransferidos }}</p>
+        <p class="text-2xl font-bold text-gray-800 mt-0.5">{{ totalInativos }}</p>
       </div>
     </div>
   }
@@ -117,6 +119,7 @@
                   class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
             <option value="">Todos</option>
             <option value="Ativo">Ativo</option>
+            <option value="Em Estoque">Em Estoque</option>
             <option value="Em Manutenção">Em Manutenção</option>
             <option value="Inativo">Inativo</option>
             <option value="Transferido">Transferido</option>
@@ -155,12 +158,21 @@
               <tr class="hover:bg-gray-50 transition-colors">
                 <td class="p-4 text-gray-500 text-center">{{ (paginaAtual - 1) * itensPorPagina + i + 1 }}</td>
                 <td class="p-4">
-                  <div class="font-medium text-gray-900 font-mono">{{ item.hostname || item.nome }}</div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-medium text-gray-900 font-mono">{{ item.hostname || item.nome }}</span>
+                    @if ((item.quantidade || 1) > 1) {
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Qtd: {{ item.quantidade }}
+                      </span>
+                    }
+                  </div>
                   @if (item.hostname) {
                     <div class="text-xs text-gray-500">{{ item.nome }}</div>
                   }
-                  @if (item.especificacao?.usuario_nome) {
-                    <div class="text-xs text-blue-600/80 mt-0.5">{{ item.especificacao.usuario_nome }}</div>
+                  @if (item.especificacao?.usuario_nome || item.especificacao?.usuario_email) {
+                    <div class="text-xs text-blue-600/80 mt-0.5" [title]="item.especificacao?.usuario_email || ''">
+                      {{ item.especificacao?.usuario_nome || item.especificacao?.usuario_email }}
+                    </div>
                   }
                 </td>
                 <td class="p-4">
@@ -174,6 +186,7 @@
                 <td class="p-4">
                   <span class="px-2 py-1 rounded-full text-xs font-medium"
                         [class.bg-green-100]="item.status === 'Ativo'" [class.text-green-800]="item.status === 'Ativo'"
+                        [class.bg-indigo-100]="item.status === 'Em Estoque'" [class.text-indigo-800]="item.status === 'Em Estoque'"
                         [class.bg-yellow-100]="item.status === 'Em Manutenção'" [class.text-yellow-800]="item.status === 'Em Manutenção'"
                         [class.bg-red-100]="item.status === 'Inativo'" [class.text-red-800]="item.status === 'Inativo'"
                         [class.bg-blue-100]="item.status === 'Transferido'" [class.text-blue-800]="item.status === 'Transferido'">
@@ -237,12 +250,14 @@
     @if (painelResumoAberto && !telaCompactaResumo) {
       <div class="w-72 space-y-4 sticky top-6 h-fit shrink-0">
         <div class="space-y-2.5">
-          <button (click)="abrirModal()" class="w-full bg-pge-primary text-white px-4 py-3 rounded-md hover:bg-pge-primaryDark font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
-            </svg>
-            Novo Equipamento
-          </button>
+          @if (ehAdminOuMaster) {
+            <button (click)="abrirModal()" class="w-full bg-pge-primary text-white px-4 py-3 rounded-md hover:bg-pge-primaryDark font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+              </svg>
+              Novo Equipamento
+            </button>
+          }
 
           <button (click)="abrirMovimentacao()" class="w-full bg-emerald-600 text-white px-4 py-3 rounded-md hover:bg-emerald-700 font-medium transition-colors shadow-sm flex justify-center items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
@@ -262,6 +277,13 @@
           <p class="text-3xl font-bold text-gray-800">{{ totalAtivos }}</p>
         </div>
 
+        @if (totalEstoque > 0) {
+          <div class="bg-white rounded-lg shadow-sm border border-indigo-200 p-5 border-l-4 border-l-indigo-500">
+            <h3 class="text-sm font-medium text-indigo-600 mb-1">Em Estoque</h3>
+            <p class="text-3xl font-bold text-gray-800">{{ totalEstoque }}</p>
+          </div>
+        }
+
         <div class="bg-white rounded-lg shadow-sm border border-yellow-200 p-5 border-l-4 border-l-yellow-500">
           <h3 class="text-sm font-medium text-yellow-600 mb-1">Em Manutenção</h3>
           <p class="text-3xl font-bold text-gray-800">{{ totalManutencao }}</p>
@@ -274,71 +296,354 @@
 
         <div class="bg-white rounded-lg shadow-sm border border-red-200 p-5 border-l-4 border-l-red-500">
           <h3 class="text-sm font-medium text-red-600 mb-1">Inativos</h3>
-          <p class="text-3xl font-bold text-gray-800">{{ totalGeral - totalAtivos - totalManutencao - totalTransferidos }}</p>
+          <p class="text-3xl font-bold text-gray-800">{{ totalInativos }}</p>
         </div>
       </div>
     }
   </div>
 
-  <!-- MODAL: CRIAR / EDITAR DADOS CADASTRAIS -->
+  <!-- MODAL: CRIAR / EDITAR DADOS CADASTRAIS (DINÂMICO POR CATEGORIA DE ALMOXARIFADO) -->
   @if (mostrarModal) {
     <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-lg shadow-xl w-full max-w-lg p-6">
-        <h2 class="text-xl font-bold text-gray-800 mb-4">
-          {{ equipamentoAtual.id ? 'Editar Dados Cadastrais' : 'Novo Equipamento' }}
-        </h2>
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="md:col-span-2">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Nome / Modelo</label>
-            <input type="text" [(ngModel)]="equipamentoAtual.nome" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-          </div>
-
+        <!-- Cabeçalho -->
+        <div class="px-6 py-4 bg-pge-thead text-white flex justify-between items-center">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Nº Patrimônio</label>
-            <input type="text" [(ngModel)]="equipamentoAtual.numero_patrimonio" placeholder="Ex: 9205" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <h2 class="text-lg font-bold text-white">
+              {{ equipamentoAtual.id ? 'Editar Dados Cadastrais' : 'Novo Item no Inventário / Almoxarifado' }}
+            </h2>
+            <p class="text-xs text-white/80">
+              Os campos se adaptam automaticamente conforme a categoria selecionada.
+            </p>
           </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Nº Série (Service Tag)</label>
-            <input type="text" [(ngModel)]="equipamentoAtual.numero_serie" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Hostname</label>
-            <input type="text" [(ngModel)]="equipamentoAtual.hostname" placeholder="Ex: LNGIN9205" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
-            <input type="text" [(ngModel)]="equipamentoAtual.tipo" list="lista-tipos" placeholder="Ex: Desktop, Notebook" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-          </div>
-
-          @if (!equipamentoAtual.id) {
-            <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Setor Inicial</label>
-              <input type="text" [(ngModel)]="equipamentoAtual.setor" list="lista-setores" placeholder="Ex: GIN, Gabinete..." class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-            </div>
-          } @else {
-            <div class="md:col-span-2 bg-gray-50 border border-gray-200 rounded-md p-3 flex items-center justify-between gap-3">
-              <div class="text-xs text-gray-600 space-y-1">
-                <div>
-                  <span class="font-medium text-gray-700">Setor atual:</span> {{ equipamentoAtual.setor || 'Não informado' }}
-                  <span class="mx-1.5 text-gray-300">|</span>
-                  <span class="font-medium text-gray-700">Status:</span> {{ equipamentoAtual.status }}
-                </div>
-                <p class="text-gray-500">Alterações de setor ou status devem ser registradas via Movimentação.</p>
-              </div>
-              <button type="button" (click)="irParaMovimentacaoDaEdicao()" class="shrink-0 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-md text-xs font-medium transition-colors">
-                Movimentar
-              </button>
-            </div>
-          }
+          <button type="button" (click)="fecharModal()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
         </div>
 
-        <div class="mt-6 flex justify-end gap-3">
-          <button (click)="fecharModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md font-medium transition-colors">Cancelar</button>
-          <button (click)="salvar()" class="px-4 py-2 bg-pge-primary text-white hover:bg-pge-primaryDark rounded-md font-medium transition-colors">Salvar</button>
+        <!-- Corpo com scroll -->
+        <div class="p-6 overflow-y-auto space-y-5 text-sm">
+
+          @if (erroCadastro) {
+            <div class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-xs font-medium">
+              {{ erroCadastro }}
+            </div>
+          }
+
+          <!-- 1. Categoria & Tipo -->
+          <div class="space-y-3">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500">
+              1. Categoria do Item
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              @for (cat of categoriasCadastro; track cat.id) {
+                <button type="button"
+                        (click)="aoSelecionarCategoria(cat.id)"
+                        class="p-2.5 rounded-lg border text-left transition-all"
+                        [ngClass]="equipamentoAtual.categoria === cat.id
+                          ? 'border-pge-primary bg-pge-soft ring-1 ring-pge-primary'
+                          : 'border-gray-200 hover:bg-gray-50'">
+                  <div class="font-semibold text-xs"
+                       [ngClass]="equipamentoAtual.categoria === cat.id ? 'text-pge-navy' : 'text-gray-800'">
+                    {{ cat.label }}
+                  </div>
+                  <div class="text-[11px] text-gray-500 mt-0.5 leading-tight">{{ cat.subtitulo }}</div>
+                </button>
+              }
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">
+                Tipo Específico <span class="text-red-500">*</span>
+              </label>
+              <input type="text"
+                     [(ngModel)]="equipamentoAtual.tipo"
+                     list="lista-tipos"
+                     placeholder="Selecione abaixo ou digite o tipo..."
+                     class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                @for (sugestao of getTiposParaCategoria(equipamentoAtual.categoria); track sugestao) {
+                  <button type="button"
+                          (click)="equipamentoAtual.tipo = sugestao"
+                          class="px-2.5 py-1 rounded-full text-xs border transition-colors"
+                          [ngClass]="equipamentoAtual.tipo === sugestao
+                            ? 'bg-pge-primary text-white border-pge-primary font-medium'
+                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'">
+                    {{ sugestao }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Identificação & Campos Dinâmicos -->
+          <div class="space-y-3 pt-2 border-t border-gray-100">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500">
+              2. Identificação &amp; Especificações ({{ rotuloCategoria(equipamentoAtual.categoria, equipamentoAtual.tipo) }})
+            </label>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-medium text-gray-700 mb-1">
+                  Nome / Modelo <span class="text-red-500">*</span>
+                </label>
+                <input type="text"
+                       [(ngModel)]="equipamentoAtual.nome"
+                       [placeholder]="equipamentoAtual.categoria === 'computador' ? 'Ex: Dell Latitude 5440 / OptiPlex 7010' : equipamentoAtual.categoria === 'monitor' ? 'Ex: Monitor Dell P2422H 24&quot;' : equipamentoAtual.categoria === 'periferico' ? 'Ex: Mouse Logitech M170 / Headset Jabra Evolve' : 'Ex: Descrição do modelo'"
+                       class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+              </div>
+
+              @if (equipamentoAtual.categoria === 'computador' || equipamentoAtual.categoria === 'rede_impressao') {
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">
+                    {{ equipamentoAtual.categoria === 'computador' ? 'Hostname' : 'Hostname / Nome na Rede (opcional)' }}
+                  </label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.hostname"
+                         [placeholder]="equipamentoAtual.categoria === 'computador' ? 'Ex: LNGIN9205' : 'Ex: IMP-GIN-01'"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+              }
+
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">
+                  Nº Patrimônio
+                  @if (equipamentoAtual.categoria === 'periferico' || equipamentoAtual.categoria === 'outro') {
+                    <span class="text-gray-400 font-normal">(opcional)</span>
+                  }
+                </label>
+                <input type="text"
+                       [(ngModel)]="equipamentoAtual.numero_patrimonio"
+                       (ngModelChange)="aoAlterarIdentificadorCadastro()"
+                       placeholder="Ex: 9205"
+                       class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-pge-primary">
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">
+                  Nº Série / Service Tag
+                  @if (equipamentoAtual.categoria === 'periferico' || equipamentoAtual.categoria === 'outro') {
+                    <span class="text-gray-400 font-normal">(opcional)</span>
+                  }
+                </label>
+                <input type="text"
+                       [(ngModel)]="equipamentoAtual.numero_serie"
+                       (ngModelChange)="aoAlterarIdentificadorCadastro()"
+                       placeholder="Ex: 5CG1234ABC"
+                       class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-pge-primary">
+              </div>
+
+              <!-- Campos específicos: COMPUTADOR -->
+              @if (equipamentoAtual.categoria === 'computador') {
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Processador (opcional)</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.especificacao.processador"
+                         placeholder="Ex: Intel Core i5-1345U"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Memória RAM (opcional)</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.especificacao.ram_total"
+                         placeholder="Ex: 16 GB DDR4"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Armazenamento / Disco (opcional)</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.especificacao.discos_fisicos"
+                         placeholder="Ex: SSD NVMe 512 GB"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+              }
+
+              <!-- Campos específicos: MONITOR -->
+              @if (equipamentoAtual.categoria === 'monitor') {
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Tamanho (Polegadas)</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.detalhes_almoxarifado.polegadas"
+                         placeholder='Ex: 24"'
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Resolução</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.detalhes_almoxarifado.resolucao"
+                         placeholder="Ex: Full HD (1920x1080)"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Entradas / Conexões</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.detalhes_almoxarifado.entradas"
+                         placeholder="Ex: HDMI, DisplayPort, VGA, USB-C"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+              }
+
+              <!-- Campos específicos: PERIFÉRICO -->
+              @if (equipamentoAtual.categoria === 'periferico') {
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Tipo de Conexão</label>
+                  <select [(ngModel)]="equipamentoAtual.detalhes_almoxarifado.conexao"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                    <option value="">Selecione...</option>
+                    <option value="USB">USB</option>
+                    <option value="USB-C">USB-C</option>
+                    <option value="Sem Fio (Dongle USB)">Sem Fio (Dongle USB)</option>
+                    <option value="Bluetooth">Bluetooth</option>
+                    <option value="P2 / Áudio">P2 / Áudio</option>
+                    <option value="HDMI / DisplayPort">HDMI / DisplayPort</option>
+                    <option value="Energia / Bivolt">Energia / Bivolt</option>
+                    <option value="Outro">Outro</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">
+                    Quantidade em Estoque
+                  </label>
+                  <input type="number"
+                         min="1"
+                         max="9999"
+                         [(ngModel)]="equipamentoAtual.quantidade"
+                         [disabled]="temIdentificadorIndividualCadastro()"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm disabled:bg-gray-100 disabled:text-gray-500 focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                  <p class="text-[11px] text-gray-500 mt-1">
+                    @if (temIdentificadorIndividualCadastro()) {
+                      Itens com patrimônio ou nº de série são controlados individualmente (1 un.).
+                    } @else {
+                      Sem patrimônio/série: informe a quantidade do lote no almoxarifado.
+                    }
+                  </p>
+                </div>
+              }
+
+              <!-- Campos específicos: IMPRESSORA / REDE -->
+              @if (equipamentoAtual.categoria === 'rede_impressao') {
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">IP / Endereço de Rede (opcional)</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.detalhes_almoxarifado.ip_rede"
+                         placeholder="Ex: 10.182.104.50"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Conectividade</label>
+                  <select [(ngModel)]="equipamentoAtual.detalhes_almoxarifado.conectividade"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                    <option value="">Selecione...</option>
+                    <option value="Ethernet (Cabo de Rede)">Ethernet (Cabo de Rede)</option>
+                    <option value="Wi-Fi">Wi-Fi</option>
+                    <option value="USB">USB</option>
+                    <option value="Rede + USB">Rede + USB</option>
+                    <option value="Fibra / SFP">Fibra / SFP</option>
+                  </select>
+                </div>
+              }
+
+              <!-- Campos específicos: OUTRO -->
+              @if (equipamentoAtual.categoria === 'outro') {
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Marca / Fabricante (opcional)</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.detalhes_almoxarifado.marca_modelo"
+                         placeholder="Ex: APC, Dell, Logitech..."
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Quantidade em Estoque</label>
+                  <input type="number"
+                         min="1"
+                         max="9999"
+                         [(ngModel)]="equipamentoAtual.quantidade"
+                         [disabled]="temIdentificadorIndividualCadastro()"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm disabled:bg-gray-100 disabled:text-gray-500 focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+              }
+
+              <div class="md:col-span-2">
+                <label class="block text-xs font-medium text-gray-700 mb-1">Observações Técnicas / Almoxarifado (opcional)</label>
+                <textarea [(ngModel)]="equipamentoAtual.detalhes_almoxarifado.observacoes"
+                          rows="2"
+                          placeholder="Detalhes adicionais, acessórios inclusos, voltagem, condição..."
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Entrada no Almoxarifado / Localização -->
+          <div class="space-y-3 pt-2 border-t border-gray-100">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500">
+              3. Entrada no Almoxarifado / Localização
+            </label>
+
+            @if (!equipamentoAtual.id) {
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Local / Setor Inicial</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.setor"
+                         list="lista-setores"
+                         placeholder="Almoxarifado"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Status Inicial</label>
+                  <select [(ngModel)]="equipamentoAtual.status"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                    <option value="Em Estoque">Em Estoque (Almoxarifado)</option>
+                    <option value="Ativo">Ativo (já em uso)</option>
+                    <option value="Em Manutenção">Em Manutenção</option>
+                  </select>
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Observação de Entrada / Nota Fiscal / Lote (opcional)</label>
+                  <input type="text"
+                         [(ngModel)]="equipamentoAtual.motivo"
+                         placeholder="Ex: Recebido via processo nº..., guardado no almoxarifado aguardando alocação"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                </div>
+              </div>
+
+              <div class="text-xs text-gray-600 bg-pge-soft/60 border border-pge-border rounded-md px-3.5 py-2.5">
+                O item entra em estoque aguardando alocação. Para entregá-lo a um setor e vincular ao <strong>solicitante / e-mail</strong> (exibindo no <em>Meu Perfil</em>), utilize <strong>Registrar Movimentação</strong>.
+              </div>
+            } @else {
+              <div class="bg-gray-50 border border-gray-200 rounded-md p-3 flex items-center justify-between gap-3">
+                <div class="text-xs text-gray-600 space-y-1">
+                  <div>
+                    <span class="font-medium text-gray-700">Setor atual:</span> {{ equipamentoAtual.setor || 'Não informado' }}
+                    <span class="mx-1.5 text-gray-300">|</span>
+                    <span class="font-medium text-gray-700">Status:</span> {{ equipamentoAtual.status }}
+                  </div>
+                  <p class="text-gray-500">Alocações de setor, status e vínculo ao solicitante/e-mail são feitos via Movimentação.</p>
+                </div>
+                <button type="button" (click)="irParaMovimentacaoDaEdicao()" class="shrink-0 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-md text-xs font-medium transition-colors">
+                  Movimentar
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Rodapé -->
+        <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
+          <button type="button" (click)="fecharModal()" [disabled]="salvandoCadastro" class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-md text-sm font-medium transition-colors">
+            Cancelar
+          </button>
+          <button type="button" (click)="salvar()" [disabled]="salvandoCadastro" class="px-5 py-2 bg-pge-primary text-white hover:bg-pge-primaryDark disabled:opacity-50 rounded-md text-sm font-medium transition-colors">
+            {{ salvandoCadastro ? 'Salvando...' : (equipamentoAtual.id ? 'Salvar Alterações' : 'Cadastrar Item') }}
+          </button>
         </div>
       </div>
     </div>
@@ -374,15 +679,21 @@
             @if (equipamentoMovimentacao) {
               <div class="bg-gray-50 border border-gray-200 rounded-md p-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
                     <span class="font-mono font-semibold text-gray-900">{{ equipamentoMovimentacao.hostname || equipamentoMovimentacao.nome }}</span>
                     <span class="px-2 py-0.5 rounded-full text-xs font-medium"
                           [class.bg-green-100]="equipamentoMovimentacao.status === 'Ativo'" [class.text-green-800]="equipamentoMovimentacao.status === 'Ativo'"
+                          [class.bg-indigo-100]="equipamentoMovimentacao.status === 'Em Estoque'" [class.text-indigo-800]="equipamentoMovimentacao.status === 'Em Estoque'"
                           [class.bg-yellow-100]="equipamentoMovimentacao.status === 'Em Manutenção'" [class.text-yellow-800]="equipamentoMovimentacao.status === 'Em Manutenção'"
                           [class.bg-red-100]="equipamentoMovimentacao.status === 'Inativo'" [class.text-red-800]="equipamentoMovimentacao.status === 'Inativo'"
                           [class.bg-blue-100]="equipamentoMovimentacao.status === 'Transferido'" [class.text-blue-800]="equipamentoMovimentacao.status === 'Transferido'">
                       {{ equipamentoMovimentacao.status }}
                     </span>
+                    @if ((equipamentoMovimentacao.quantidade || 1) > 1) {
+                      <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Estoque disponível: {{ equipamentoMovimentacao.quantidade }} un.
+                      </span>
+                    }
                   </div>
                   <div class="text-xs text-gray-500 mt-1">
                     {{ equipamentoMovimentacao.nome }}
@@ -447,7 +758,7 @@
                 <div class="font-semibold text-xs" [ngClass]="movimentacaoForm.tipo === 'transferencia' ? 'text-blue-800' : 'text-gray-800'">
                   Transferência
                 </div>
-                <div class="text-[11px] text-gray-500 mt-0.5">Troca de setor</div>
+                <div class="text-[11px] text-gray-500 mt-0.5">Alocar / Trocar setor</div>
               </button>
 
               <button type="button" (click)="selecionarTipoMovimentacao('manutencao')"
@@ -489,6 +800,30 @@
           <div class="space-y-4">
             <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500">3. Detalhes do Registro</label>
 
+            @if (ehLoteMovimentacao() && (movimentacaoForm.tipo === 'transferencia' || movimentacaoForm.tipo === 'retorno' || movimentacaoForm.tipo === 'baixa')) {
+              <div class="p-3.5 bg-indigo-50/80 border border-indigo-200 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs font-semibold text-indigo-900">Entrega / Retirada Parcial de Lote</div>
+                  <p class="text-[11px] text-indigo-700 mt-0.5">
+                    Disponível no lote: <strong>{{ equipamentoMovimentacao.quantidade }} un.</strong>
+                    @if ((movimentacaoForm.quantidade || 1) < equipamentoMovimentacao.quantidade) {
+                      • Permanecerão <strong>{{ equipamentoMovimentacao.quantidade - (movimentacaoForm.quantidade || 1) }} un.</strong> em {{ equipamentoMovimentacao.setor || 'estoque' }}.
+                    } @else {
+                      • O lote completo será movimentado.
+                    }
+                  </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <label class="text-xs font-medium text-indigo-900">Quantidade:</label>
+                  <input type="number"
+                         min="1"
+                         [max]="equipamentoMovimentacao.quantidade"
+                         [(ngModel)]="movimentacaoForm.quantidade"
+                         class="w-20 border border-indigo-300 bg-white rounded-md px-2.5 py-1.5 text-sm font-semibold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+              </div>
+            }
+
             @if (movimentacaoForm.tipo === 'transferencia') {
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -506,17 +841,28 @@
 
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Solicitante / Destinatário</label>
-                  <input type="text" [(ngModel)]="movimentacaoForm.solicitante_nome" list="lista-solicitantes"
+                  <input type="text" [(ngModel)]="movimentacaoForm.solicitante_nome"
+                         (ngModelChange)="aoAlterarSolicitanteMovimentacao()"
+                         list="lista-solicitantes"
                          placeholder="Nome do servidor..."
                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
 
                 <div>
-                  <label class="block text-xs font-medium text-gray-700 mb-1">Status após transferência</label>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">E-mail do Solicitante (vincula ao Meu Perfil)</label>
+                  <input type="email" [(ngModel)]="movimentacaoForm.solicitante_email"
+                         placeholder="servidor@pge.es.gov.br"
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-gray-700 mb-1">Status após movimentação</label>
                   <select [(ngModel)]="movimentacaoForm.status_transferencia"
-                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                          (ngModelChange)="aoAlterarStatusTransferencia()"
+                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="Ativo">Ativo (em uso no setor destino)</option>
                     <option value="Transferido">Transferido</option>
-                    <option value="Ativo">Manter Ativo (em uso no novo setor)</option>
+                    <option value="Em Estoque">Em Estoque (Devolver ao Almoxarifado)</option>
                   </select>
                 </div>
               </div>
@@ -544,8 +890,17 @@
 
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Solicitante / Usuário</label>
-                  <input type="text" [(ngModel)]="movimentacaoForm.solicitante_nome" list="lista-solicitantes"
+                  <input type="text" [(ngModel)]="movimentacaoForm.solicitante_nome"
+                         (ngModelChange)="aoAlterarSolicitanteMovimentacao()"
+                         list="lista-solicitantes"
                          placeholder="Quem reportou o problema..."
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-gray-700 mb-1">E-mail do Solicitante (opcional)</label>
+                  <input type="email" [(ngModel)]="movimentacaoForm.solicitante_email"
+                         placeholder="servidor@pge.es.gov.br"
                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
                 </div>
               </div>
@@ -563,14 +918,23 @@
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Setor de Destino</label>
                   <input type="text" [(ngModel)]="movimentacaoForm.setor_destino" list="lista-setores"
-                         placeholder="Setor onde a máquina voltará a operar..."
+                         placeholder="Setor onde o item voltará a operar..."
                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
                 </div>
 
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Responsável / Usuário</label>
-                  <input type="text" [(ngModel)]="movimentacaoForm.solicitante_nome" list="lista-solicitantes"
+                  <input type="text" [(ngModel)]="movimentacaoForm.solicitante_nome"
+                         (ngModelChange)="aoAlterarSolicitanteMovimentacao()"
+                         list="lista-solicitantes"
                          placeholder="Quem recebeu o equipamento..."
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-gray-700 mb-1">E-mail do Responsável (vincula ao Meu Perfil)</label>
+                  <input type="email" [(ngModel)]="movimentacaoForm.solicitante_email"
+                         placeholder="servidor@pge.es.gov.br"
                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
                 </div>
               </div>
@@ -598,8 +962,17 @@
 
                 <div>
                   <label class="block text-xs font-medium text-gray-700 mb-1">Solicitante / Responsável</label>
-                  <input type="text" [(ngModel)]="movimentacaoForm.solicitante_nome" list="lista-solicitantes"
+                  <input type="text" [(ngModel)]="movimentacaoForm.solicitante_nome"
+                         (ngModelChange)="aoAlterarSolicitanteMovimentacao()"
+                         list="lista-solicitantes"
                          placeholder="Responsável pela autorização..."
+                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-medium text-gray-700 mb-1">E-mail do Responsável (opcional)</label>
+                  <input type="email" [(ngModel)]="movimentacaoForm.solicitante_email"
+                         placeholder="servidor@pge.es.gov.br"
                          class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
                 </div>
               </div>
@@ -697,10 +1070,13 @@
                       </div>
                     }
 
-                    @if (mov.solicitante_nome || mov.solicitante?.nome) {
+                    @if (mov.solicitante_nome || mov.solicitante?.nome || mov.solicitante_email) {
                       <div>
                         <span class="font-medium text-gray-500">Solicitante:</span>
-                        {{ mov.solicitante_nome || mov.solicitante?.nome }}
+                        {{ mov.solicitante_nome || mov.solicitante?.nome || mov.solicitante_email }}
+                        @if (mov.solicitante_email && (mov.solicitante_nome || mov.solicitante?.nome)) {
+                          <span class="text-gray-500">({{ mov.solicitante_email }})</span>
+                        }
                       </div>
                     }
 
@@ -758,63 +1134,92 @@
 
           <!-- Setor e Usuário -->
           <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">Localização &amp; Último Usuário</h3>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">Localização &amp; Responsável</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-gray-50 p-4 rounded-md border border-gray-200">
+              <div><span class="font-medium text-gray-600">Categoria / Tipo:</span> {{ rotuloCategoria(equipamentoDetalhes.categoria, equipamentoDetalhes.tipo) }} — {{ equipamentoDetalhes.tipo }}</div>
+              <div><span class="font-medium text-gray-600">Quantidade:</span> {{ equipamentoDetalhes.quantidade || 1 }} un.</div>
               <div><span class="font-medium text-gray-600">Setor:</span> {{ equipamentoDetalhes.setor || '—' }}</div>
-              <div><span class="font-medium text-gray-600">Usuário:</span> {{ equipamentoDetalhes.especificacao?.usuario_nome || '—' }}</div>
-              <div><span class="font-medium text-gray-600">Login AD:</span> {{ equipamentoDetalhes.especificacao?.usuario_login || '—' }}</div>
+              <div><span class="font-medium text-gray-600">Usuário / Solicitante:</span> {{ equipamentoDetalhes.especificacao?.usuario_nome || '—' }}</div>
               <div><span class="font-medium text-gray-600">E-mail:</span> {{ equipamentoDetalhes.especificacao?.usuario_email || '—' }}</div>
+              <div><span class="font-medium text-gray-600">Login AD:</span> {{ equipamentoDetalhes.especificacao?.usuario_login || '—' }}</div>
               <div><span class="font-medium text-gray-600">Cargo:</span> {{ equipamentoDetalhes.especificacao?.usuario_cargo || '—' }}</div>
               <div>
                 <span class="font-medium text-gray-600">Última Coleta:</span>
                 {{ equipamentoDetalhes.especificacao?.data_coleta ? (equipamentoDetalhes.especificacao.data_coleta | date:'dd/MM/yyyy HH:mm') : '—' }}
               </div>
+              @if (ehMaster) {
+                <div class="md:col-span-2 pt-2 mt-1 border-t border-gray-200/80 flex flex-wrap items-center gap-2">
+                  <span class="font-medium text-gray-600">Endereço IP:</span>
+                  <span class="font-mono font-semibold text-pge-navy">
+                    {{ equipamentoDetalhes.especificacao?.endereco_ip || '—' }}
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-amber-100 text-amber-900 border border-amber-300">
+                    Nível 100
+                  </span>
+                </div>
+              }
             </div>
           </div>
 
+          <!-- Detalhes Específicos do Almoxarifado / Periférico -->
+          @if (itensDetalhesAlmoxarifado(equipamentoDetalhes.detalhes_almoxarifado).length > 0) {
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-thead bg-pge-soft border-l-4 border-pge-thead px-3 py-1.5 rounded-r mb-2.5">Detalhes do Almoxarifado</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-gray-50 p-4 rounded-md border border-gray-200">
+                @for (det of itensDetalhesAlmoxarifado(equipamentoDetalhes.detalhes_almoxarifado); track det.rotulo) {
+                  <div [class.md:col-span-2]="det.rotulo === 'Observações'">
+                    <span class="font-medium text-gray-600">{{ det.rotulo }}:</span> {{ det.valor }}
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
           <!-- Hardware -->
-          @if (equipamentoDetalhes.especificacao; as esp) {
+          @if (temEspecificacoesHardware(equipamentoDetalhes.especificacao)) {
             <div>
               <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-thead bg-pge-soft border-l-4 border-pge-thead px-3 py-1.5 rounded-r mb-2.5">Hardware &amp; Armazenamento</h3>
               <div class="space-y-2 bg-gray-50 p-4 rounded-md border border-gray-200">
-                <div><span class="font-medium text-gray-600">Processador:</span> {{ esp.processador || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Processador:</span> {{ equipamentoDetalhes.especificacao.processador || '—' }}</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  <div><span class="font-medium text-gray-600">RAM Total:</span> {{ esp.ram_total || '—' }}</div>
-                  <div><span class="font-medium text-gray-600">BIOS:</span> {{ esp.bios || '—' }}</div>
+                  <div><span class="font-medium text-gray-600">RAM Total:</span> {{ equipamentoDetalhes.especificacao.ram_total || '—' }}</div>
+                  <div><span class="font-medium text-gray-600">BIOS:</span> {{ equipamentoDetalhes.especificacao.bios || '—' }}</div>
                 </div>
-                <div><span class="font-medium text-gray-600">Slots de Memória:</span> {{ esp.slots_memoria || '—' }}</div>
-                <div><span class="font-medium text-gray-600">Placa de Vídeo:</span> {{ esp.placas_video || '—' }}</div>
-                <div><span class="font-medium text-gray-600">Discos Físicos:</span> {{ esp.discos_fisicos || '—' }}</div>
-                <div><span class="font-medium text-gray-600">Partições Lógicas:</span> {{ esp.particoes_logicas || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Slots de Memória:</span> {{ equipamentoDetalhes.especificacao.slots_memoria || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Placa de Vídeo:</span> {{ equipamentoDetalhes.especificacao.placas_video || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Discos Físicos:</span> {{ equipamentoDetalhes.especificacao.discos_fisicos || '—' }}</div>
+                <div><span class="font-medium text-gray-600">Partições Lógicas:</span> {{ equipamentoDetalhes.especificacao.particoes_logicas || '—' }}</div>
               </div>
             </div>
-          } @else {
+          } @else if (itensDetalhesAlmoxarifado(equipamentoDetalhes.detalhes_almoxarifado).length === 0) {
             <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-md text-yellow-800 text-xs">
-              Este equipamento ainda não possui dados técnicos coletados automaticamente.
+              Este item ainda não possui especificações técnicas adicionais cadastradas ou coletadas automaticamente.
             </div>
           }
 
           <!-- Monitores -->
-          <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">
-              Monitores Conectados ({{ equipamentoDetalhes.monitores?.length || 0 }})
-            </h3>
-            @if (equipamentoDetalhes.monitores?.length) {
-              <div class="space-y-2">
-                @for (mon of equipamentoDetalhes.monitores; track mon.id) {
-                  <div class="bg-gray-50 p-3 rounded-md border border-gray-200 flex justify-between items-center">
-                    <div>
-                      <span class="font-medium text-gray-800">Monitor {{ mon.posicao }}:</span>
-                      {{ mon.fabricante || '' }} {{ mon.modelo || 'Modelo não identificado' }}
+          @if (inferirCategoria(equipamentoDetalhes) === 'computador' || equipamentoDetalhes.monitores?.length) {
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">
+                Monitores Conectados ({{ equipamentoDetalhes.monitores?.length || 0 }})
+              </h3>
+              @if (equipamentoDetalhes.monitores?.length) {
+                <div class="space-y-2">
+                  @for (mon of equipamentoDetalhes.monitores; track mon.id) {
+                    <div class="bg-gray-50 p-3 rounded-md border border-gray-200 flex justify-between items-center">
+                      <div>
+                        <span class="font-medium text-gray-800">Monitor {{ mon.posicao }}:</span>
+                        {{ mon.fabricante || '' }} {{ mon.modelo || 'Modelo não identificado' }}
+                      </div>
+                      <span class="text-xs font-mono text-gray-500">Serial: {{ mon.numero_serie || '—' }}</span>
                     </div>
-                    <span class="text-xs font-mono text-gray-500">Serial: {{ mon.numero_serie || '—' }}</span>
-                  </div>
-                }
-              </div>
-            } @else {
-              <p class="text-gray-500 text-xs italic">Nenhum monitor identificado via EDID na última coleta.</p>
-            }
-          </div>
+                  }
+                </div>
+              } @else {
+                <p class="text-gray-500 text-xs italic">Nenhum monitor identificado via EDID na última coleta.</p>
+              }
+            </div>
+          }
 
         </div>
 
@@ -861,7 +1266,7 @@
         <span>Editar Cadastro</span>
       </button>
 
-      @if (nivelAcesso === 'admin') {
+      @if (ehAdminOuMaster) {
         <div class="my-1 border-t border-gray-100"></div>
 
         <button type="button"
