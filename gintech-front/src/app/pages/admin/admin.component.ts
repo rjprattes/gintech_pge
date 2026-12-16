@@ -14,7 +14,7 @@ export class AdminComponent implements OnInit {
 
   usuarioLogadoId: number | null = null;
   usuarioLogadoNivel: string = 'admin';
-  abaAtiva: 'usuarios' | 'atividades' = 'usuarios';
+  abaAtiva: 'usuarios' | 'atividades' | 'uptime' = 'usuarios';
 
   mensagemSucesso = '';
   mensagemErro = '';
@@ -90,6 +90,32 @@ export class AdminComponent implements OnInit {
     data_fim: ''
   };
 
+  // --- ABA SAÚDE & UPTIME DAS MÁQUINAS ---
+  carregandoUptime = false;
+  maquinasUptime: any[] = [];
+  paginaUptime = 1;
+  totalPaginasUptime = 1;
+  totalRegistrosUptime = 0;
+  setoresUptime: string[] = [];
+  resumoUptime = {
+    total_monitoradas: 0,
+    criticos: 0,
+    atencao: 0,
+    coleta_desatualizada: 0,
+    saudaveis: 0,
+    maior_uptime_minutos: 0
+  };
+
+  filtrosUptime = {
+    busca: '',
+    setor: '',
+    classificacao: '',
+    ordem: 'uptime_desc'
+  };
+  verificandoAtividadeIds: Record<number, boolean> = {};
+  resultadosAtividade: Record<number, { online: boolean; latencia_ms: number | null; detalhe: string; verificado_em: string }> = {};
+  verificandoPaginaUptime = false;
+
   ngOnInit() {
     const func = JSON.parse(localStorage.getItem('funcionario') || '{}');
     this.usuarioLogadoId = func?.id ?? null;
@@ -97,6 +123,7 @@ export class AdminComponent implements OnInit {
 
     this.carregarUsuarios();
     this.carregarAtividades();
+    this.carregarUptime();
   }
 
   podeGerenciarUsuario(u: any): boolean {
@@ -152,17 +179,20 @@ export class AdminComponent implements OnInit {
     this.mensagemErro = msg;
   }
 
-  trocarAba(aba: 'usuarios' | 'atividades') {
+  trocarAba(aba: 'usuarios' | 'atividades' | 'uptime') {
     this.abaAtiva = aba;
     this.fecharMenuUsuario();
     if (aba === 'atividades' && this.atividades.length === 0) {
       this.carregarAtividades();
+    } else if (aba === 'uptime' && this.maquinasUptime.length === 0) {
+      this.carregarUptime();
     }
   }
 
   atualizarTudo() {
     this.carregarUsuarios();
     this.carregarAtividades();
+    this.carregarUptime();
   }
 
   // --- USUÁRIOS ---
@@ -493,6 +523,141 @@ export class AdminComponent implements OnInit {
       this.paginaAtividades = novaPagina;
       this.carregarAtividades();
     }
+  }
+
+  // --- SAÚDE & UPTIME DAS MÁQUINAS ---
+
+  carregarUptime() {
+    this.carregandoUptime = true;
+    this.adminService.listarUptime(this.paginaUptime, this.filtrosUptime).subscribe({
+      next: (res) => {
+        const pag = res.paginacao;
+        this.maquinasUptime = pag?.data || [];
+        this.paginaUptime = pag?.current_page || 1;
+        this.totalPaginasUptime = pag?.last_page || 1;
+        this.totalRegistrosUptime = pag?.total || 0;
+        this.setoresUptime = res.setores || [];
+        if (res.resumo) {
+          this.resumoUptime = res.resumo;
+        }
+        this.carregandoUptime = false;
+      },
+      error: (err) => {
+        this.carregandoUptime = false;
+        this.exibirErro(err.error?.message || 'Erro ao carregar indicadores de uptime.');
+      }
+    });
+  }
+
+  aplicarFiltrosUptime() {
+    this.paginaUptime = 1;
+    this.carregarUptime();
+  }
+
+  limparFiltrosUptime() {
+    this.filtrosUptime = {
+      busca: '',
+      setor: '',
+      classificacao: '',
+      ordem: 'uptime_desc'
+    };
+    this.aplicarFiltrosUptime();
+  }
+
+  filtrarUptimeCard(classificacao: string) {
+    this.filtrosUptime.classificacao = this.filtrosUptime.classificacao === classificacao ? '' : classificacao;
+    this.aplicarFiltrosUptime();
+  }
+
+  mudarPaginaUptime(novaPagina: number) {
+    if (novaPagina >= 1 && novaPagina <= this.totalPaginasUptime) {
+      this.paginaUptime = novaPagina;
+      this.carregarUptime();
+    }
+  }
+
+  formatarUptime(minutos: number | null | undefined): string {
+    if (minutos === null || minutos === undefined) return '—';
+    const dias = Math.floor(minutos / 1440);
+    const horas = Math.floor((minutos % 1440) / 60);
+    const mins = minutos % 60;
+    if (dias > 0) {
+      return `${dias}d ${horas}h`;
+    }
+    if (horas > 0) {
+      return `${horas}h ${mins}m`;
+    }
+    return `${mins}m`;
+  }
+
+  textoDiasSemColeta(dias: number | null | undefined): string {
+    if (dias === null || dias === undefined) return 'Sem coleta';
+    if (dias <= 0) return 'Hoje';
+    if (dias === 1) return 'Ontem (1 dia)';
+    return `há ${dias} dias`;
+  }
+
+  verificarAtividadeMaquina(maquina: any, onFinalizar?: () => void) {
+    if (!maquina?.id || this.verificandoAtividadeIds[maquina.id]) {
+      onFinalizar?.();
+      return;
+    }
+
+    const id = maquina.id;
+    this.verificandoAtividadeIds[id] = true;
+
+    this.adminService.verificarAtividadeMaquina(id).subscribe({
+      next: (res) => {
+        this.resultadosAtividade[id] = {
+          online: !!res?.online,
+          latencia_ms: res?.latencia_ms ?? null,
+          detalhe: res?.detalhe || (res?.online ? 'Máquina respondendo na rede.' : 'Sem resposta na rede.'),
+          verificado_em: res?.verificado_em || new Date().toISOString()
+        };
+        this.verificandoAtividadeIds[id] = false;
+        onFinalizar?.();
+      },
+      error: (err) => {
+        this.resultadosAtividade[id] = {
+          online: false,
+          latencia_ms: null,
+          detalhe: err.error?.message || 'Não foi possível verificar a atividade desta máquina.',
+          verificado_em: new Date().toISOString()
+        };
+        this.verificandoAtividadeIds[id] = false;
+        onFinalizar?.();
+      }
+    });
+  }
+
+  verificarAtividadePaginaAtual() {
+    if (this.verificandoPaginaUptime || this.maquinasUptime.length === 0) {
+      return;
+    }
+
+    this.verificandoPaginaUptime = true;
+    const fila = [...this.maquinasUptime];
+    const concorrencia = 3;
+    let ativos = 0;
+    let indice = 0;
+
+    const proximo = () => {
+      if (indice >= fila.length && ativos === 0) {
+        this.verificandoPaginaUptime = false;
+        return;
+      }
+
+      while (ativos < concorrencia && indice < fila.length) {
+        const alvo = fila[indice++];
+        ativos++;
+        this.verificarAtividadeMaquina(alvo, () => {
+          ativos--;
+          proximo();
+        });
+      }
+    };
+
+    proximo();
   }
 
   // --- MENU DROPDOWN FLUTUANTE ---

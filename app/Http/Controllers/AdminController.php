@@ -8,9 +8,11 @@ use App\Models\LogAtividade;
 use App\Models\Movimentacao;
 use App\Models\TipoMovimentacao;
 use App\Models\Unidade;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\Process\Process;
 
 class AdminController extends Controller
 {
@@ -584,6 +586,348 @@ class AdminController extends Controller
                 'usuarios' => $usuariosLista,
                 'tipos'    => $tiposLista,
             ],
+        ], 200);
+    }
+
+    /**
+     * Visão administrativa de Saúde & Uptime das máquinas, cruzando Último Boot (uptime na coleta)
+     * com a data/hora da última coleta (último login registrado).
+     */
+    public function uptime(Request $request)
+    {
+        $perPage = max(5, min(100, (int) $request->query('per_page', 20)));
+        $page = max(1, (int) $request->query('page', 1));
+        $busca = trim((string) $request->query('busca', ''));
+        $setorFiltro = trim((string) $request->query('setor', ''));
+        $classificacao = trim((string) $request->query('classificacao', ''));
+        $ordem = trim((string) $request->query('ordem', 'uptime_desc'));
+        $ehMaster = (bool) $request->user()?->isMaster();
+
+        $agora = now();
+
+        $registros = Equipamento::with('especificacao')
+            ->whereHas('especificacao', function ($q) {
+                $q->whereNotNull('data_coleta')
+                  ->orWhereNotNull('ultimo_boot');
+            })
+            ->get();
+
+        $itensProcessados = [];
+        $setoresSet = [];
+        $resumo = [
+            'total_monitoradas'    => 0,
+            'criticos'             => 0,
+            'atencao'              => 0,
+            'coleta_desatualizada' => 0,
+            'saudaveis'            => 0,
+            'maior_uptime_minutos' => 0,
+        ];
+
+        foreach ($registros as $eq) {
+            $esp = $eq->especificacao;
+            if (!$esp) {
+                continue;
+            }
+
+            if ($eq->setor) {
+                $setoresSet[trim($eq->setor)] = true;
+            }
+
+            $dataColeta = $esp->data_coleta ? Carbon::parse($esp->data_coleta) : null;
+            $ultimoBoot = $esp->ultimo_boot ? Carbon::parse($esp->ultimo_boot) : null;
+
+            $uptimeMinutos = $esp->uptime_minutos !== null ? (int) $esp->uptime_minutos : null;
+            if ($uptimeMinutos === null && $ultimoBoot && $dataColeta && $dataColeta->greaterThanOrEqualTo($ultimoBoot)) {
+                $uptimeMinutos = (int) $ultimoBoot->diffInMinutes($dataColeta);
+            }
+
+            $diasSemColeta = null;
+            if ($dataColeta) {
+                $diasSemColeta = $dataColeta->greaterThan($agora)
+                    ? 0
+                    : (int) floor($dataColeta->diffInHours($agora) / 24);
+            }
+
+            $uptimeNivel = 'sem_dados';
+            if ($uptimeMinutos !== null) {
+                if ($uptimeMinutos >= 15 * 1440) {
+                    $uptimeNivel = 'critico';
+                } elseif ($uptimeMinutos >= 7 * 1440) {
+                    $uptimeNivel = 'atencao';
+                } else {
+                    $uptimeNivel = 'normal';
+                }
+            }
+
+            $coletaNivel = 'sem_dados';
+            if ($diasSemColeta !== null) {
+                if ($diasSemColeta <= 3) {
+                    $coletaNivel = 'recente';
+                } elseif ($diasSemColeta <= 6) {
+                    $coletaNivel = 'moderada';
+                } else {
+                    $coletaNivel = 'desatualizada';
+                }
+            }
+
+            // Diagnóstico combinado (Uptime na coleta × Frescor da última coleta/login)
+            if ($uptimeNivel === 'critico' && $coletaNivel !== 'desatualizada') {
+                $diagCodigo = 'critico';
+                $diagRotulo = 'Reinício urgente (coleta recente)';
+                $diagSeveridade = 'critico';
+            } elseif ($uptimeNivel === 'critico' && $coletaNivel === 'desatualizada') {
+                $diagCodigo = 'critico_coleta_antiga';
+                $diagRotulo = 'Uptime crítico + sem login recente';
+                $diagSeveridade = 'critico';
+            } elseif ($uptimeNivel === 'atencao' && $coletaNivel !== 'desatualizada') {
+                $diagCodigo = 'atencao';
+                $diagRotulo = 'Atenção ao uptime (7–14 dias)';
+                $diagSeveridade = 'atencao';
+            } elseif ($coletaNivel === 'desatualizada') {
+                $diagCodigo = 'coleta_antiga';
+                $diagRotulo = 'Sem login/coleta recente (≥ 7d)';
+                $diagSeveridade = 'coleta_antiga';
+            } elseif ($uptimeNivel === 'normal') {
+                $diagCodigo = 'saudavel';
+                $diagRotulo = 'Saudável';
+                $diagSeveridade = 'normal';
+            } else {
+                $diagCodigo = 'sem_dados';
+                $diagRotulo = 'Sem dados de boot';
+                $diagSeveridade = 'sem_dados';
+            }
+
+            $resumo['total_monitoradas']++;
+            if ($uptimeNivel === 'critico') {
+                $resumo['criticos']++;
+            } elseif ($uptimeNivel === 'atencao') {
+                $resumo['atencao']++;
+            }
+            if ($coletaNivel === 'desatualizada') {
+                $resumo['coleta_desatualizada']++;
+            }
+            if ($uptimeNivel === 'normal' && $coletaNivel !== 'desatualizada') {
+                $resumo['saudaveis']++;
+            }
+            if ($uptimeMinutos !== null && $uptimeMinutos > $resumo['maior_uptime_minutos']) {
+                $resumo['maior_uptime_minutos'] = $uptimeMinutos;
+            }
+
+            $item = [
+                'id'                   => $eq->id,
+                'hostname'             => $eq->hostname,
+                'nome'                 => $eq->nome,
+                'numero_patrimonio'    => $eq->numero_patrimonio,
+                'tipo'                 => $eq->tipo,
+                'status'               => $eq->status,
+                'setor'                => $eq->setor,
+                'usuario_nome'         => $esp->usuario_nome,
+                'usuario_login'        => $esp->usuario_login,
+                'sistema_operacional'  => $esp->sistema_operacional,
+                'ultimo_boot'          => $ultimoBoot?->toIso8601String(),
+                'uptime_minutos'       => $uptimeMinutos,
+                'uptime_dias'          => $uptimeMinutos !== null ? round($uptimeMinutos / 1440, 1) : null,
+                'uptime_nivel'         => $uptimeNivel,
+                'data_coleta'          => $dataColeta?->toIso8601String(),
+                'dias_sem_coleta'      => $diasSemColeta,
+                'coleta_nivel'         => $coletaNivel,
+                'diagnostico'          => [
+                    'codigo'     => $diagCodigo,
+                    'rotulo'     => $diagRotulo,
+                    'severidade' => $diagSeveridade,
+                ],
+                'timestamp_coleta'     => $dataColeta?->getTimestamp() ?? 0,
+            ];
+
+            if ($ehMaster) {
+                $item['endereco_ip'] = $esp->endereco_ip;
+            }
+
+            $itensProcessados[] = $item;
+        }
+
+        // Aplicar filtros solicitados
+        $filtrados = array_values(array_filter($itensProcessados, function (array $item) use ($busca, $setorFiltro, $classificacao) {
+            if ($busca !== '') {
+                $alvo = mb_strtolower(implode(' ', array_filter([
+                    $item['hostname'],
+                    $item['nome'],
+                    $item['numero_patrimonio'],
+                    $item['setor'],
+                    $item['usuario_nome'],
+                    $item['usuario_login'],
+                    $item['sistema_operacional'],
+                ])));
+                if (!str_contains($alvo, mb_strtolower($busca))) {
+                    return false;
+                }
+            }
+
+            if ($setorFiltro !== '' && strcasecmp((string) ($item['setor'] ?? ''), $setorFiltro) !== 0) {
+                return false;
+            }
+
+            if ($classificacao !== '') {
+                if ($classificacao === 'critico' && $item['uptime_nivel'] !== 'critico') {
+                    return false;
+                }
+                if ($classificacao === 'atencao' && $item['uptime_nivel'] !== 'atencao') {
+                    return false;
+                }
+                if ($classificacao === 'coleta_desatualizada' && $item['coleta_nivel'] !== 'desatualizada') {
+                    return false;
+                }
+                if ($classificacao === 'saudavel' && !($item['uptime_nivel'] === 'normal' && $item['coleta_nivel'] !== 'desatualizada')) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
+
+        // Ordenação
+        usort($filtrados, function (array $a, array $b) use ($ordem) {
+            if ($ordem === 'coleta_asc') {
+                return ($a['timestamp_coleta'] ?: PHP_INT_MAX) <=> ($b['timestamp_coleta'] ?: PHP_INT_MAX);
+            }
+            if ($ordem === 'coleta_desc') {
+                return $b['timestamp_coleta'] <=> $a['timestamp_coleta'];
+            }
+            // Padrão: maior tempo sem reiniciar primeiro (coleta mais recente desempata)
+            $upA = $a['uptime_minutos'] ?? -1;
+            $upB = $b['uptime_minutos'] ?? -1;
+            if ($upA !== $upB) {
+                return $upB <=> $upA;
+            }
+            return $b['timestamp_coleta'] <=> $a['timestamp_coleta'];
+        });
+
+        $total = count($filtrados);
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $lastPage);
+        $offset = ($page - 1) * $perPage;
+        $paginaItens = array_map(function (array $item) {
+            unset($item['timestamp_coleta']);
+            return $item;
+        }, array_slice($filtrados, $offset, $perPage));
+
+        $setores = array_keys($setoresSet);
+        sort($setores, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return response()->json([
+            'resumo'    => $resumo,
+            'setores'   => $setores,
+            'paginacao' => [
+                'data'         => $paginaItens,
+                'current_page' => $page,
+                'last_page'    => $lastPage,
+                'per_page'     => $perPage,
+                'total'        => $total,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Verifica em tempo real se uma máquina responde na rede interna (ICMP + fallback porta 445).
+     * Nunca expõe o endereço IP na resposta para perfis que não sejam Nível 100.
+     */
+    public function verificarAtividade(Request $request, $id)
+    {
+        $equipamento = Equipamento::with('especificacao')->find($id);
+
+        if (!$equipamento) {
+            return response()->json(['message' => 'Equipamento não encontrado.'], 404);
+        }
+
+        // Monta lista sanitizada de alvos internos (hostname DNS interno + IPv4 coletado, se houver)
+        $alvos = [];
+
+        $hostname = trim((string) ($equipamento->hostname ?? ''));
+        if ($hostname !== '' && preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/', $hostname)) {
+            $alvos[] = $hostname;
+        }
+
+        $ipsRaw = (string) ($equipamento->especificacao?->endereco_ip ?? '');
+        foreach (preg_split('/[;,\s]+/', $ipsRaw) ?: [] as $candidato) {
+            $candidato = trim($candidato);
+            if ($candidato !== '' && filter_var($candidato, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                if (!in_array($candidato, $alvos, true)) {
+                    $alvos[] = $candidato;
+                }
+            }
+        }
+
+        if (empty($alvos)) {
+            return response()->json([
+                'equipamento_id' => $equipamento->id,
+                'online'         => false,
+                'latencia_ms'    => null,
+                'verificado_em'  => now()->toIso8601String(),
+                'detalhe'        => 'Máquina sem hostname ou endereço de rede cadastrado para verificação.',
+            ], 200);
+        }
+
+        $online = false;
+        $latenciaMs = null;
+        $metodo = null;
+
+        foreach ($alvos as $alvo) {
+            // 1) Teste ICMP seguro via array de argumentos (sem shell)
+            $isWindows = PHP_OS_FAMILY === 'Windows';
+            $comando = $isWindows
+                ? ['ping', '-n', '1', '-w', '900', $alvo]
+                : ['ping', '-c', '1', '-W', '1', $alvo];
+
+            $inicio = microtime(true);
+            $processo = new Process($comando);
+            $processo->setTimeout(3);
+
+            try {
+                $processo->run();
+                $saida = $processo->getOutput();
+
+                // No Windows, ping pode retornar exit 0 mesmo com "Host de destino inacessível"; exige TTL=
+                if ($processo->isSuccessful() && preg_match('/TTL=\d+/i', $saida)) {
+                    $online = true;
+                    $metodo = 'icmp';
+                    if (preg_match('/(?:time|tempo)\s*[=<]\s*(\d+)\s*ms/i', $saida, $mLat)) {
+                        $latenciaMs = (int) $mLat[1];
+                    } else {
+                        $latenciaMs = max(1, (int) round((microtime(true) - $inicio) * 1000));
+                    }
+                    break;
+                }
+            } catch (\Throwable $e) {
+                // Segue para fallback TCP
+            }
+
+            // 2) Fallback rápido na porta 445 (SMB padrão de estações Windows no domínio AD)
+            $inicioTcp = microtime(true);
+            $errno = 0;
+            $errstr = '';
+            $socket = @fsockopen($alvo, 445, $errno, $errstr, 0.7);
+            if ($socket !== false) {
+                fclose($socket);
+                $online = true;
+                $metodo = 'smb';
+                $latenciaMs = max(1, (int) round((microtime(true) - $inicioTcp) * 1000));
+                break;
+            }
+        }
+
+        $detalhe = $online
+            ? ($latenciaMs !== null
+                ? "Máquina ativa e respondendo na rede interna ({$latenciaMs} ms)."
+                : 'Máquina ativa e respondendo na rede interna.')
+            : 'Sem resposta na rede interna (pode estar desligada, fora da PGE ou com firewall bloqueando resposta).';
+
+        return response()->json([
+            'equipamento_id' => $equipamento->id,
+            'online'         => $online,
+            'latencia_ms'    => $latenciaMs,
+            'metodo'         => $metodo,
+            'verificado_em'  => now()->toIso8601String(),
+            'detalhe'        => $detalhe,
         ], 200);
     }
 

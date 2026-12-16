@@ -1147,6 +1147,15 @@
                 <span class="font-medium text-gray-600">Última Coleta:</span>
                 {{ equipamentoDetalhes.especificacao?.data_coleta ? (equipamentoDetalhes.especificacao.data_coleta | date:'dd/MM/yyyy HH:mm') : '—' }}
               </div>
+              @if (equipamentoDetalhes.especificacao?.sistema_operacional) {
+                <div><span class="font-medium text-gray-600">Sistema Operacional:</span> {{ equipamentoDetalhes.especificacao.sistema_operacional }}</div>
+              }
+              @if (equipamentoDetalhes.especificacao?.ultimo_boot) {
+                <div>
+                  <span class="font-medium text-gray-600">Último Boot:</span>
+                  {{ equipamentoDetalhes.especificacao.ultimo_boot | date:'dd/MM/yyyy HH:mm' }}
+                </div>
+              }
               @if (ehMaster) {
                 <div class="md:col-span-2 pt-2 mt-1 border-t border-gray-200/80 flex flex-wrap items-center gap-2">
                   <span class="font-medium text-gray-600">Endereço IP:</span>

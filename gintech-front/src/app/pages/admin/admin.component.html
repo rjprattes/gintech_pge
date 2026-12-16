@@ -104,6 +104,23 @@
         </svg>
         <span>Atividades &amp; Solicitações</span>
       </button>
+
+      <button type="button"
+              (click)="trocarAba('uptime')"
+              class="py-3 px-1 border-b-2 text-sm font-medium transition-colors inline-flex items-center gap-2"
+              [ngClass]="abaAtiva === 'uptime'
+                ? 'border-pge-primary text-pge-primary'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <span>Saúde &amp; Uptime</span>
+        @if (resumoUptime.criticos > 0) {
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">
+            {{ resumoUptime.criticos }}
+          </span>
+        }
+      </button>
     </nav>
   </div>
 
@@ -511,6 +528,298 @@
             <button type="button"
                     (click)="mudarPaginaAtividades(paginaAtividades + 1)"
                     [disabled]="paginaAtividades >= totalPaginasAtividades"
+                    class="relative inline-flex items-center rounded-r-md px-3 py-1.5 text-gray-600 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium">
+              Próxima
+            </button>
+          </nav>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ================= ABA 3: SAÚDE & UPTIME DAS MÁQUINAS ================= -->
+  @if (abaAtiva === 'uptime') {
+    <div class="space-y-4">
+      <!-- Nota Explicativa -->
+      <div class="bg-pge-soft/70 border border-pge-border border-l-4 border-l-pge-thead rounded-r-lg px-4 py-3 text-xs text-gray-700">
+        <strong class="text-pge-navy">Como interpretar:</strong>
+        a <strong>Última Coleta</strong> registra o último login/execução do inventário, enquanto o <strong>Uptime</strong> mostra há quanto tempo a máquina não passa por um reinício real desde o <strong>Último Boot</strong> (ajudando a identificar estações acumulando dias sem reiniciar ou sem login recente).
+      </div>
+
+      <!-- Cards Clicáveis de Classificação -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <button type="button"
+                (click)="filtrarUptimeCard('')"
+                class="bg-white rounded-lg shadow-sm border p-4 text-left transition-all"
+                [ngClass]="filtrosUptime.classificacao === '' ? 'border-pge-primary ring-1 ring-pge-primary' : 'border-gray-200 hover:bg-gray-50'">
+          <div class="text-xs font-medium text-gray-500">Monitoradas</div>
+          <div class="text-2xl font-bold text-gray-900 mt-1">{{ resumoUptime.total_monitoradas }}</div>
+          <div class="text-[11px] text-gray-400 mt-0.5">
+            Máx: {{ formatarUptime(resumoUptime.maior_uptime_minutos) }}
+          </div>
+        </button>
+
+        <button type="button"
+                (click)="filtrarUptimeCard('critico')"
+                class="bg-white rounded-lg shadow-sm border border-l-4 border-l-red-500 p-4 text-left transition-all"
+                [ngClass]="filtrosUptime.classificacao === 'critico' ? 'border-red-500 bg-red-50/40 ring-1 ring-red-400' : 'border-red-200 hover:bg-red-50/30'">
+          <div class="text-xs font-semibold text-red-700">Crítico (≥ 15d)</div>
+          <div class="text-2xl font-bold text-red-900 mt-1">{{ resumoUptime.criticos }}</div>
+          <div class="text-[11px] text-red-600/80 mt-0.5">Sem reiniciar na coleta</div>
+        </button>
+
+        <button type="button"
+                (click)="filtrarUptimeCard('atencao')"
+                class="bg-white rounded-lg shadow-sm border border-l-4 border-l-amber-500 p-4 text-left transition-all"
+                [ngClass]="filtrosUptime.classificacao === 'atencao' ? 'border-amber-500 bg-amber-50/50 ring-1 ring-amber-400' : 'border-amber-200 hover:bg-amber-50/30'">
+          <div class="text-xs font-semibold text-amber-700">Atenção (7–14d)</div>
+          <div class="text-2xl font-bold text-amber-900 mt-1">{{ resumoUptime.atencao }}</div>
+          <div class="text-[11px] text-amber-700/80 mt-0.5">Uptime elevado</div>
+        </button>
+
+        <button type="button"
+                (click)="filtrarUptimeCard('coleta_desatualizada')"
+                class="bg-white rounded-lg shadow-sm border border-l-4 border-l-purple-500 p-4 text-left transition-all"
+                [ngClass]="filtrosUptime.classificacao === 'coleta_desatualizada' ? 'border-purple-500 bg-purple-50/50 ring-1 ring-purple-400' : 'border-purple-200 hover:bg-purple-50/30'">
+          <div class="text-xs font-semibold text-purple-700">Sem Coleta (≥ 7d)</div>
+          <div class="text-2xl font-bold text-purple-900 mt-1">{{ resumoUptime.coleta_desatualizada }}</div>
+          <div class="text-[11px] text-purple-700/80 mt-0.5">Sem login recente</div>
+        </button>
+
+        <button type="button"
+                (click)="filtrarUptimeCard('saudavel')"
+                class="bg-white rounded-lg shadow-sm border border-l-4 border-l-emerald-500 p-4 text-left transition-all col-span-2 sm:col-span-1"
+                [ngClass]="filtrosUptime.classificacao === 'saudavel' ? 'border-emerald-500 bg-emerald-50/50 ring-1 ring-emerald-400' : 'border-emerald-200 hover:bg-emerald-50/30'">
+          <div class="text-xs font-semibold text-emerald-700">Saudáveis</div>
+          <div class="text-2xl font-bold text-emerald-900 mt-1">{{ resumoUptime.saudaveis }}</div>
+          <div class="text-[11px] text-emerald-700/80 mt-0.5">&lt; 7d e coleta recente</div>
+        </button>
+      </div>
+
+      <!-- Barra de Filtros -->
+      <div class="bg-white px-4 py-3.5 rounded-lg shadow-sm border border-gray-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <div class="lg:col-span-4">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Buscar Máquina / Usuário</label>
+          <input type="text"
+                 [(ngModel)]="filtrosUptime.busca"
+                 (keyup.enter)="aplicarFiltrosUptime()"
+                 placeholder="Hostname, patrimônio, usuário ou SO..."
+                 class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Setor</label>
+          <select [(ngModel)]="filtrosUptime.setor" (change)="aplicarFiltrosUptime()"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos</option>
+            @for (s of setoresUptime; track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Situação</label>
+          <select [(ngModel)]="filtrosUptime.classificacao" (change)="aplicarFiltrosUptime()"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">Todas</option>
+            <option value="critico">Crítico (≥ 15d)</option>
+            <option value="atencao">Atenção (7–14d)</option>
+            <option value="coleta_desatualizada">Sem coleta (≥ 7d)</option>
+            <option value="saudavel">Saudáveis</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Ordenar por</label>
+          <select [(ngModel)]="filtrosUptime.ordem" (change)="aplicarFiltrosUptime()"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="uptime_desc">Maior tempo sem reiniciar</option>
+            <option value="coleta_asc">Coleta mais antiga</option>
+            <option value="coleta_desc">Coleta mais recente</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2 flex gap-2">
+          <button type="button" (click)="aplicarFiltrosUptime()"
+                  class="flex-1 px-3 py-2 bg-pge-primary text-white rounded-md text-sm font-medium hover:bg-pge-primaryDark transition-colors">
+            Filtrar
+          </button>
+          <button type="button" (click)="limparFiltrosUptime()"
+                  class="flex-1 px-3 py-2 text-gray-600 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors">
+            Limpar
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabela de Saúde & Uptime -->
+      <div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-x-auto">
+        <div class="bg-pge-rose text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide">Monitoramento de Uptime &amp; Última Coleta</span>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-white/90">{{ totalRegistrosUptime }} máquina(s) encontrada(s)</span>
+            <button type="button"
+                    (click)="verificarAtividadePaginaAtual()"
+                    [disabled]="verificandoPaginaUptime || maquinasUptime.length === 0"
+                    class="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 disabled:opacity-50 text-white text-xs font-medium transition-colors inline-flex items-center gap-1.5 border border-white/25">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-3.5 h-3.5" [class.animate-spin]="verificandoPaginaUptime">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.652a3.75 3.75 0 0 1 0-5.304m5.304 0a3.75 3.75 0 0 1 0 5.304m-7.425 2.121a6.75 6.75 0 0 1 0-9.546m9.546 0a6.75 6.75 0 0 1 0 9.546M5.106 18.894c-3.808-3.807-3.808-9.98 0-13.788m13.788 0c3.808 3.807 3.808 9.98 0 13.788M12 12h.008v.008H12V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+              </svg>
+              <span>{{ verificandoPaginaUptime ? 'Verificando página...' : 'Verificar Atividade (página)' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="bg-pge-thead text-white text-xs uppercase tracking-wider">
+              <th class="px-4 py-3 font-semibold">Máquina / SO</th>
+              <th class="px-4 py-3 font-semibold">Usuário &amp; Setor</th>
+              <th class="px-4 py-3 font-semibold">Último Boot</th>
+              <th class="px-4 py-3 font-semibold">Uptime (na Coleta)</th>
+              <th class="px-4 py-3 font-semibold">Última Coleta / Login</th>
+              <th class="px-4 py-3 font-semibold">Diagnóstico</th>
+              <th class="px-4 py-3 font-semibold text-center">Atividade</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 text-sm text-gray-800">
+            @for (m of maquinasUptime; track m.id) {
+              <tr class="hover:bg-gray-50 transition-colors">
+                <td class="px-4 py-3.5">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono font-semibold text-gray-900">{{ m.hostname || m.nome }}</span>
+                    @if (usuarioLogadoNivel === 'superadmin' && m.endereco_ip) {
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-50 text-amber-900 border border-amber-300" title="IP visível somente Nível 100">
+                        {{ m.endereco_ip }}
+                      </span>
+                    }
+                  </div>
+                  <div class="text-xs text-gray-500 truncate max-w-[260px]" [title]="m.sistema_operacional || m.nome">
+                    {{ m.sistema_operacional || m.nome }}
+                  </div>
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <div class="text-xs font-medium text-gray-900">{{ m.usuario_nome || m.usuario_login || '—' }}</div>
+                  <div class="text-[11px] text-gray-500">{{ m.setor || 'Setor não informado' }}</div>
+                </td>
+
+                <td class="px-4 py-3.5 font-mono text-xs text-gray-700">
+                  {{ m.ultimo_boot ? (m.ultimo_boot | date:'dd/MM/yyyy HH:mm') : '—' }}
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold"
+                        [ngClass]="{
+                          'bg-red-100 text-red-800': m.uptime_nivel === 'critico',
+                          'bg-amber-100 text-amber-900': m.uptime_nivel === 'atencao',
+                          'bg-emerald-100 text-emerald-800': m.uptime_nivel === 'normal',
+                          'bg-gray-100 text-gray-600': m.uptime_nivel === 'sem_dados'
+                        }">
+                    {{ formatarUptime(m.uptime_minutos) }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <div class="font-mono text-xs text-gray-800">
+                    {{ m.data_coleta ? (m.data_coleta | date:'dd/MM/yyyy HH:mm') : '—' }}
+                  </div>
+                  <div class="text-[11px] mt-0.5 font-medium"
+                       [ngClass]="{
+                         'text-emerald-700': m.coleta_nivel === 'recente',
+                         'text-amber-700': m.coleta_nivel === 'moderada',
+                         'text-purple-700': m.coleta_nivel === 'desatualizada',
+                         'text-gray-400': m.coleta_nivel === 'sem_dados'
+                       }">
+                    {{ textoDiasSemColeta(m.dias_sem_coleta) }}
+                  </div>
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold"
+                        [ngClass]="{
+                          'bg-red-100 text-red-800 border border-red-200': m.diagnostico?.severidade === 'critico',
+                          'bg-amber-100 text-amber-900 border border-amber-200': m.diagnostico?.severidade === 'atencao',
+                          'bg-purple-100 text-purple-800 border border-purple-200': m.diagnostico?.severidade === 'coleta_antiga',
+                          'bg-emerald-100 text-emerald-800 border border-emerald-200': m.diagnostico?.severidade === 'normal',
+                          'bg-gray-100 text-gray-600': m.diagnostico?.severidade === 'sem_dados'
+                        }">
+                    {{ m.diagnostico?.rotulo || '—' }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-3.5 text-center">
+                  @if (verificandoAtividadeIds[m.id]) {
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">
+                      <svg class="w-3.5 h-3.5 animate-spin text-pge-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                      </svg>
+                      <span>Verificando...</span>
+                    </span>
+                  } @else if (resultadosAtividade[m.id]; as resAtv) {
+                    <div class="inline-flex items-center gap-1.5">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
+                            [title]="resAtv.detalhe"
+                            [ngClass]="resAtv.online
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              : 'bg-gray-100 text-gray-600 border border-gray-300'">
+                        <span class="w-2 h-2 rounded-full"
+                              [ngClass]="resAtv.online ? 'bg-emerald-500' : 'bg-gray-400'"></span>
+                        @if (resAtv.online) {
+                          <span>Ativa{{ resAtv.latencia_ms !== null ? ' • ' + resAtv.latencia_ms + ' ms' : '' }}</span>
+                        } @else {
+                          <span>Sem resposta</span>
+                        }
+                      </span>
+                      <button type="button"
+                              (click)="verificarAtividadeMaquina(m)"
+                              title="Verificar atividade novamente"
+                              class="p-1 text-gray-400 hover:text-pge-primary hover:bg-pge-soft rounded transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-3.5 h-3.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                      </button>
+                    </div>
+                  } @else {
+                    <button type="button"
+                            (click)="verificarAtividadeMaquina(m)"
+                            class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-pge-soft text-pge-primary border border-pge-border hover:bg-pge-primary hover:text-white transition-colors inline-flex items-center gap-1.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-3.5 h-3.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.652a3.75 3.75 0 0 1 0-5.304m5.304 0a3.75 3.75 0 0 1 0 5.304m-7.425 2.121a6.75 6.75 0 0 1 0-9.546m9.546 0a6.75 6.75 0 0 1 0 9.546M5.106 18.894c-3.808-3.807-3.808-9.98 0-13.788m13.788 0c3.808 3.807 3.808 9.98 0 13.788M12 12h.008v.008H12V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                      </svg>
+                      <span>Verificar Atividade</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                  {{ carregandoUptime ? 'Carregando dados de saúde e uptime...' : 'Nenhuma máquina encontrada para os filtros selecionados.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <!-- Paginação Uptime -->
+        <div class="bg-gray-50 px-5 py-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs sm:text-sm text-gray-700">
+            Página <span class="font-medium">{{ paginaUptime }}</span> de <span class="font-medium">{{ totalPaginasUptime }}</span>
+            <span class="text-gray-400 ml-2">({{ totalRegistrosUptime }} máquina(s))</span>
+          </span>
+
+          <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm">
+            <button type="button"
+                    (click)="mudarPaginaUptime(paginaUptime - 1)"
+                    [disabled]="paginaUptime <= 1"
+                    class="relative inline-flex items-center rounded-l-md px-3 py-1.5 text-gray-600 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium">
+              Anterior
+            </button>
+            <button type="button"
+                    (click)="mudarPaginaUptime(paginaUptime + 1)"
+                    [disabled]="paginaUptime >= totalPaginasUptime"
                     class="relative inline-flex items-center rounded-r-md px-3 py-1.5 text-gray-600 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium">
               Próxima
             </button>

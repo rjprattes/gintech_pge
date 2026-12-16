@@ -193,7 +193,7 @@ class SincronizarInventario extends Command
         $linhas = preg_split("/\r\n|\n|\r/", $texto) ?: [];
 
         $cabecalho = [];
-        $secoes = ['1' => [], '3' => [], '4' => [], '5' => []];
+        $secoes = ['1' => [], '2' => [], '3' => [], '4' => [], '5' => []];
         $monitores = [];
 
         $secaoAtual = null;
@@ -261,6 +261,20 @@ class SincronizarInventario extends Command
             return implode(' ; ', $valores);
         };
 
+        // Extrai Sistema Operacional, Último Boot e Uptime do tópico 2 ([2. SISTEMA OPERACIONAL])
+        $soSistema = $pegar('2', 'Sistema');
+        $ultimoBootBruto = $pegar('2', 'Ultimo Boot');
+        $soUltimoBoot = '';
+        $soUptime = '';
+        if ($ultimoBootBruto !== '') {
+            if (preg_match('/(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2})/', $ultimoBootBruto, $mBoot)) {
+                $soUltimoBoot = trim($mBoot[1]);
+            }
+            if (preg_match('/Uptime:\s*([^)]+)/i', $ultimoBootBruto, $mUp)) {
+                $soUptime = trim($mUp[1]);
+            }
+        }
+
         // Extrai IPs dos adaptadores ativos no tópico 5 ([5. REDE & CONECTIVIDADE])
         $ipsEncontrados = [];
         foreach (($secoes['5']['Adaptadores Ativos'] ?? []) as $linhaAdaptador) {
@@ -292,6 +306,10 @@ class SincronizarInventario extends Command
             'Usuario_Email'           => $pegar('1', 'E-mail'),
             'Usuario_Setor'           => $pegar('1', 'Setor / Lotacao'),
             'Usuario_Cargo'           => $pegar('1', 'Cargo'),
+            // Tópico 2 - Sistema Operacional & Uptime
+            'SO_Sistema'              => $soSistema,
+            'SO_Ultimo_Boot'          => $soUltimoBoot,
+            'SO_Uptime'               => $soUptime,
             // Tópico 3 - Hardware & Processamento
             'HW_Fabricante_Modelo'    => $pegar('3', 'Fabricante / Modelo'),
             'HW_Service_Tag_Serial'   => $pegar('3', 'Service Tag / Serial'),

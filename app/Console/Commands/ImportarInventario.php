@@ -119,25 +119,32 @@ class ImportarInventario extends Command
                 }
 
                 // 3. Cria ou atualiza as Especificações Técnicas (1:1)
+                $dataColeta = $this->parseData($row['Data_Coleta'] ?? null);
+                $ultimoBoot = $this->parseData($row['SO_Ultimo_Boot'] ?? null);
+                $uptimeMinutos = $this->parseUptimeMinutos($row['SO_Uptime'] ?? null, $ultimoBoot, $dataColeta);
+
                 EquipamentoEspecificacao::updateOrCreate(
                     ['equipamento_id' => $equipamento->id],
                     [
-                        'fabricante_modelo' => $fabricanteModelo,
-                        'bios'              => $this->limparValor($row['HW_BIOS'] ?? null),
-                        'processador'       => $this->limparValor($row['HW_Processador'] ?? null),
-                        'ram_total'         => $this->limparValor($row['HW_RAM_Total'] ?? null),
-                        'slots_memoria'     => $this->limparValor($row['HW_Slots_Memoria'] ?? null),
-                        'placas_video'      => $this->limparValor($row['HW_Placas_Video'] ?? null),
-                        'discos_fisicos'    => $this->limparValor($row['Armaz_Discos_Fisicos'] ?? null),
-                        'particoes_logicas' => $this->limparValor($row['Armaz_Particoes_Logicas'] ?? null),
-                        'dominio_ad'        => $this->limparValor($row['Dominio_AD'] ?? null),
-                        'endereco_ip'       => $this->limparValor($row['Rede_IP'] ?? null),
-                        'usuario_login'     => $this->limparValor($row['Usuario_Login'] ?? null),
-                        'usuario_nome'      => $this->limparValor($row['Usuario_Nome'] ?? null),
-                        'usuario_email'     => $this->limparValor($row['Usuario_Email'] ?? null),
-                        'usuario_cargo'     => $this->limparValor($row['Usuario_Cargo'] ?? null),
-                        'diretorio_arquivo' => $this->limparValor($row['Diretorio_Arquivo'] ?? null),
-                        'data_coleta'       => $this->parseData($row['Data_Coleta'] ?? null),
+                        'fabricante_modelo'   => $fabricanteModelo,
+                        'sistema_operacional' => $this->limparValor($row['SO_Sistema'] ?? null),
+                        'ultimo_boot'         => $ultimoBoot,
+                        'uptime_minutos'      => $uptimeMinutos,
+                        'bios'                => $this->limparValor($row['HW_BIOS'] ?? null),
+                        'processador'         => $this->limparValor($row['HW_Processador'] ?? null),
+                        'ram_total'           => $this->limparValor($row['HW_RAM_Total'] ?? null),
+                        'slots_memoria'       => $this->limparValor($row['HW_Slots_Memoria'] ?? null),
+                        'placas_video'        => $this->limparValor($row['HW_Placas_Video'] ?? null),
+                        'discos_fisicos'      => $this->limparValor($row['Armaz_Discos_Fisicos'] ?? null),
+                        'particoes_logicas'   => $this->limparValor($row['Armaz_Particoes_Logicas'] ?? null),
+                        'dominio_ad'          => $this->limparValor($row['Dominio_AD'] ?? null),
+                        'endereco_ip'         => $this->limparValor($row['Rede_IP'] ?? null),
+                        'usuario_login'       => $this->limparValor($row['Usuario_Login'] ?? null),
+                        'usuario_nome'        => $this->limparValor($row['Usuario_Nome'] ?? null),
+                        'usuario_email'       => $this->limparValor($row['Usuario_Email'] ?? null),
+                        'usuario_cargo'       => $this->limparValor($row['Usuario_Cargo'] ?? null),
+                        'diretorio_arquivo'   => $this->limparValor($row['Diretorio_Arquivo'] ?? null),
+                        'data_coleta'         => $dataColeta,
                     ]
                 );
 
@@ -240,6 +247,48 @@ class ImportarInventario extends Command
         } catch (\Exception $e) {
             return null;
         }
+    }
+
+    private function parseUptimeMinutos(?string $uptimeTexto, ?string $ultimoBoot, ?string $dataColeta): ?int
+    {
+        $texto = $this->limparValor($uptimeTexto);
+        if ($texto !== null) {
+            $dias = 0;
+            $horas = 0;
+            $minutos = 0;
+            $casou = false;
+
+            if (preg_match('/(\d+)\s*d/i', $texto, $m)) {
+                $dias = (int) $m[1];
+                $casou = true;
+            }
+            if (preg_match('/(\d+)\s*h/i', $texto, $m)) {
+                $horas = (int) $m[1];
+                $casou = true;
+            }
+            if (preg_match('/(\d+)\s*m/i', $texto, $m)) {
+                $minutos = (int) $m[1];
+                $casou = true;
+            }
+
+            if ($casou) {
+                return ($dias * 1440) + ($horas * 60) + $minutos;
+            }
+        }
+
+        if ($ultimoBoot && $dataColeta) {
+            try {
+                $boot = Carbon::parse($ultimoBoot);
+                $coleta = Carbon::parse($dataColeta);
+                if ($coleta->greaterThanOrEqualTo($boot)) {
+                    return (int) $boot->diffInMinutes($coleta);
+                }
+            } catch (\Exception $e) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     private function monitorValido(?string $raw): bool

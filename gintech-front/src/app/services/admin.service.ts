@@ -50,4 +50,18 @@ export class AdminService {
 
     return this.http.get(`${this.apiUrl}/atividades`, { params });
   }
+
+  listarUptime(pagina: number = 1, filtros: any = {}): Observable<any> {
+    let params = new HttpParams().set('page', pagina).set('per_page', 20);
+    if (filtros.busca) params = params.set('busca', filtros.busca);
+    if (filtros.setor) params = params.set('setor', filtros.setor);
+    if (filtros.classificacao) params = params.set('classificacao', filtros.classificacao);
+    if (filtros.ordem) params = params.set('ordem', filtros.ordem);
+
+    return this.http.get(`${this.apiUrl}/uptime`, { params });
+  }
+
+  verificarAtividadeMaquina(id: number): Observable<any> {
+    return this.http.post(`${this.apiUrl}/uptime/${id}/verificar-atividade`, {});
+  }
 }

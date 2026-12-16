@@ -47,5 +47,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/usuarios/{id}/revogar-sessoes', [AdminController::class, 'revogarSessoes']);
         Route::get('/admin/usuarios/{id}/atividades', [AdminController::class, 'atividadesUsuario']);
         Route::get('/admin/atividades', [AdminController::class, 'atividades']);
+        Route::get('/admin/uptime', [AdminController::class, 'uptime']);
+        Route::post('/admin/uptime/{id}/verificar-atividade', [AdminController::class, 'verificarAtividade']);
     });
 });
