@@ -8,6 +8,8 @@ use Carbon\Carbon;
 use App\Models\Equipamento;
 use App\Models\EquipamentoEspecificacao;
 use App\Models\EquipamentoMonitor;
+use App\Models\Movimentacao;
+use App\Models\TipoMovimentacao;
 
 class ImportarInventario extends Command
 {
@@ -53,6 +55,7 @@ class ImportarInventario extends Command
 
         $criados = 0;
         $atualizados = 0;
+        $vinculadosCascata = 0;
         $ignoradosExcluidos = 0;
         $erros = 0;
 
@@ -82,10 +85,31 @@ class ImportarInventario extends Command
                 $nome = $fabricanteModelo ?: $hostname;
                 $patrimonio = $this->extrairPatrimonio($hostname);
 
-                // 2. Busca incluindo registros com SoftDelete para evitar conflito de UNIQUE(hostname)
+                // 2. Busca em cascata (incluindo SoftDelete): hostname -> numero_serie -> numero_patrimonio
+                // Evita duplicação e erros de UNIQUE quando o item foi cadastrado manualmente no almoxarifado
+                // sem hostname ou após formatação/renomeação da máquina.
+                $origemVinculo = 'hostname';
                 $equipamento = Equipamento::withTrashed()
                     ->where('hostname', $hostname)
                     ->first();
+
+                if (!$equipamento && $serial) {
+                    $equipamento = Equipamento::withTrashed()
+                        ->where('numero_serie', $serial)
+                        ->first();
+                    if ($equipamento) {
+                        $origemVinculo = 'numero_serie';
+                    }
+                }
+
+                if (!$equipamento && $patrimonio) {
+                    $equipamento = Equipamento::withTrashed()
+                        ->where('numero_patrimonio', $patrimonio)
+                        ->first();
+                    if ($equipamento) {
+                        $origemVinculo = 'numero_patrimonio';
+                    }
+                }
 
                 if ($equipamento && $equipamento->trashed()) {
                     // Respeita a exclusão lógica realizada por um administrador
@@ -95,14 +119,73 @@ class ImportarInventario extends Command
                 }
 
                 if ($equipamento) {
+                    $hostnameAnterior = $equipamento->hostname;
+
+                    // Proteção extra contra colisão de UNIQUE com outro registro diferente
+                    $serialSeguro = $equipamento->numero_serie;
+                    if ($serial && $serial !== $equipamento->numero_serie) {
+                        $serialEmUso = Equipamento::withTrashed()
+                            ->where('numero_serie', $serial)
+                            ->where('id', '!=', $equipamento->id)
+                            ->exists();
+                        if (!$serialEmUso) {
+                            $serialSeguro = $serial;
+                        }
+                    }
+
+                    $patrimonioSeguro = $equipamento->numero_patrimonio;
+                    if (!$patrimonioSeguro && $patrimonio) {
+                        $patrimonioEmUso = Equipamento::withTrashed()
+                            ->where('numero_patrimonio', $patrimonio)
+                            ->where('id', '!=', $equipamento->id)
+                            ->exists();
+                        if (!$patrimonioEmUso) {
+                            $patrimonioSeguro = $patrimonio;
+                        }
+                    }
+
                     // Atualiza dados técnicos/cadastrais preservando status, setor e patrimônio já definidos manualmente
                     $equipamento->update([
+                        'hostname'          => $hostname,
                         'nome'              => $nome,
-                        'numero_serie'      => $serial ?: $equipamento->numero_serie,
+                        'numero_serie'      => $serialSeguro,
                         'tipo'              => $tipo,
+                        'categoria'         => $equipamento->categoria ?: 'computador',
                         'setor'             => $equipamento->setor ?: $setor,
-                        'numero_patrimonio' => $equipamento->numero_patrimonio ?: $patrimonio,
+                        'numero_patrimonio' => $patrimonioSeguro,
                     ]);
+
+                    // Se vinculou um cadastro manual (almoxarifado) ou renomeado via Service Tag / Patrimônio, audita no histórico
+                    if ($origemVinculo !== 'hostname' && $hostnameAnterior !== $hostname) {
+                        $vinculadosCascata++;
+                        $tipoVinculo = TipoMovimentacao::firstOrCreate(['nome' => 'Vínculo Automático AD']);
+                        $agora = now();
+                        $descAnterior = $hostnameAnterior
+                            ? "hostname atualizado de '{$hostnameAnterior}' para '{$hostname}'"
+                            : "hostname '{$hostname}' vinculado ao cadastro do almoxarifado";
+
+                        $mov = Movimentacao::create([
+                            'tipo_movimentacao_id'  => $tipoVinculo->id,
+                            'cadastrador_id'        => 1,
+                            'solicitante_id'        => null,
+                            'setor_origem'          => $equipamento->setor,
+                            'setor_destino'         => $equipamento->setor,
+                            'status'                => 'Finalizado',
+                            'status_anterior'       => $equipamento->status,
+                            'status_novo'           => $equipamento->status,
+                            'motivo'                => "Coleta AD localizou equipamento por {$origemVinculo}: {$descAnterior}.",
+                            'data_disponibilizacao' => $agora->toDateString(),
+                            'hora_disponibilizacao' => $agora->toTimeString(),
+                            'data_entrega'          => $agora->toDateString(),
+                            'hora_entrega'          => $agora->toTimeString(),
+                        ]);
+
+                        $mov->itens()->create([
+                            'equipamento_id' => $equipamento->id,
+                            'quantidade'     => $equipamento->quantidade ?? 1,
+                        ]);
+                    }
+
                     $atualizados++;
                 } else {
                     $equipamento = Equipamento::create([
@@ -110,9 +193,11 @@ class ImportarInventario extends Command
                         'nome'              => $nome,
                         'numero_serie'      => $serial,
                         'tipo'              => $tipo,
+                        'categoria'         => 'computador',
                         'status'            => 'Ativo',
                         'setor'             => $setor,
                         'numero_patrimonio' => $patrimonio,
+                        'quantidade'        => 1,
                         'organizacao_id'    => 1,
                     ]);
                     $criados++;
@@ -177,7 +262,7 @@ class ImportarInventario extends Command
         fclose($handle);
 
         $this->info(
-            "Importação concluída! Novos: {$criados} | Atualizados: {$atualizados} | Ignorados (excluídos): {$ignoradosExcluidos} | Erros: {$erros}"
+            "Importação concluída! Novos: {$criados} | Atualizados: {$atualizados} (vínculos em cascata: {$vinculadosCascata}) | Ignorados (excluídos): {$ignoradosExcluidos} | Erros: {$erros}"
         );
 
         return Command::SUCCESS;
