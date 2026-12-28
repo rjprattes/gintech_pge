@@ -207,6 +207,9 @@
                     } @else if (u.unidade?.nome) {
                       <span> • {{ u.unidade.nome }}</span>
                     }
+                    @if (u.cargo) {
+                      <span> • <span class="text-gray-600">{{ u.cargo }}</span></span>
+                    }
                   </div>
                 </td>
 
@@ -968,6 +971,20 @@
                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
               </div>
             }
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium text-gray-700 mb-1">Cargo / Função</label>
+              <input type="text"
+                     [(ngModel)]="usuarioForm.cargo"
+                     list="lista-cargos"
+                     placeholder="Ex: Analista de TI, Estagiário, Procurador do Estado..."
+                     class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <datalist id="lista-cargos">
+                @for (c of cargos; track c) {
+                  <option [value]="c"></option>
+                }
+              </datalist>
+            </div>
 
             @if (unidades.length > 1) {
               <div class="md:col-span-2">

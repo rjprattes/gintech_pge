@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Equipamento;
+use App\Models\EquipamentoEspecificacao;
 use App\Models\Funcionario;
 use App\Models\LogAtividade;
 use App\Models\Movimentacao;
@@ -37,6 +38,7 @@ class AdminController extends Controller
                 $q->where('nome', 'like', "%{$termo}%")
                   ->orWhere('email', 'like', "%{$termo}%")
                   ->orWhere('setor', 'like', "%{$termo}%")
+                  ->orWhere('cargo', 'like', "%{$termo}%")
                   ->orWhere('cpf', 'like', "%{$termo}%");
 
                 if ($somenteDigitos !== '') {
@@ -97,10 +99,29 @@ class AdminController extends Controller
             ->sort(SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
 
+        $cargos = Funcionario::query()
+            ->whereNotNull('cargo')
+            ->where('cargo', '!=', '')
+            ->distinct()
+            ->pluck('cargo')
+            ->merge(
+                EquipamentoEspecificacao::query()
+                    ->whereNotNull('usuario_cargo')
+                    ->where('usuario_cargo', '!=', '')
+                    ->distinct()
+                    ->pluck('usuario_cargo')
+            )
+            ->map(fn ($c) => trim((string) $c))
+            ->filter(fn ($c) => $c !== '' && strtoupper($c) !== 'N/A')
+            ->unique()
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
         return response()->json([
             'usuarios' => $usuarios,
             'unidades' => $unidades,
             'setores'  => $setores,
+            'cargos'   => $cargos,
             'resumo' => [
                 'total_usuarios'      => $totalUsuarios,
                 'ativos'              => $ativos,
@@ -139,6 +160,7 @@ class AdminController extends Controller
             'email'        => 'nullable|email|max:255|unique:funcionarios,email',
             'unidade_id'   => 'nullable|integer|exists:unidades,id',
             'setor'        => 'nullable|string|max:255',
+            'cargo'        => 'nullable|string|max:255',
             'tipo_usuario' => 'required|in:PGE,TI',
             'nivel_acesso' => 'required|in:admin,operador',
             'situacao'     => 'required|in:ativo,inativo,admitido,bloqueado',
@@ -160,6 +182,7 @@ class AdminController extends Controller
             'email'        => $dados['email'],
             'unidade_id'   => $unidadeId,
             'setor'        => !empty($dados['setor']) ? trim($dados['setor']) : null,
+            'cargo'        => !empty($dados['cargo']) ? trim($dados['cargo']) : null,
             'tipo_usuario' => $dados['tipo_usuario'],
             'nivel_acesso' => $dados['nivel_acesso'],
             'perfil_id'    => $perfilId,
@@ -222,6 +245,7 @@ class AdminController extends Controller
             'email'        => 'sometimes|nullable|email|max:255|unique:funcionarios,email,' . $id,
             'unidade_id'   => 'sometimes|nullable|integer|exists:unidades,id',
             'setor'        => 'sometimes|nullable|string|max:255',
+            'cargo'        => 'sometimes|nullable|string|max:255',
             'tipo_usuario' => 'sometimes|required|in:PGE,TI',
             'nivel_acesso' => 'sometimes|required|in:admin,operador',
             'situacao'     => 'sometimes|required|in:ativo,inativo,admitido,bloqueado',
@@ -292,6 +316,9 @@ class AdminController extends Controller
             }
             if (array_key_exists('setor', $dados)) {
                 $dados['setor'] = !empty($dados['setor']) ? trim((string) $dados['setor']) : null;
+            }
+            if (array_key_exists('cargo', $dados)) {
+                $dados['cargo'] = !empty($dados['cargo']) ? trim((string) $dados['cargo']) : null;
             }
             if (array_key_exists('unidade_id', $dados) && empty($dados['unidade_id'])) {
                 unset($dados['unidade_id']);

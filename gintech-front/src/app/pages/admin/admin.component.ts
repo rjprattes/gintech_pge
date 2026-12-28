@@ -24,6 +24,7 @@ export class AdminComponent implements OnInit {
   usuarios: any[] = [];
   unidades: any[] = [];
   setores: string[] = [];
+  cargos: string[] = [];
   setorSelecionado = '';
   outroSetor = '';
   resumo = {
@@ -204,6 +205,7 @@ export class AdminComponent implements OnInit {
         this.usuarios = res.usuarios || [];
         this.unidades = res.unidades || [];
         this.setores = res.setores || [];
+        this.cargos = res.cargos || [];
         if (res.resumo) {
           this.resumo = res.resumo;
         }
@@ -241,6 +243,7 @@ export class AdminComponent implements OnInit {
       email: '',
       unidade_id: this.unidades[0]?.id || 1,
       setor: '',
+      cargo: '',
       tipo_usuario: 'TI',
       nivel_acesso: 'operador',
       situacao: 'ativo',
@@ -272,6 +275,7 @@ export class AdminComponent implements OnInit {
       email: usuario.email || '',
       unidade_id: usuario.unidade_id || (this.unidades[0]?.id || 1),
       setor: setorAtual,
+      cargo: usuario.cargo || '',
       tipo_usuario: usuario.tipo_usuario || 'TI',
       nivel_acesso: usuario.nivel_acesso || 'operador',
       situacao: usuario.situacao || 'ativo'
@@ -322,6 +326,7 @@ export class AdminComponent implements OnInit {
       email: this.usuarioForm.email?.trim() || null,
       unidade_id: Number(this.usuarioForm.unidade_id || this.unidades[0]?.id || 1),
       setor: setorFinal || null,
+      cargo: this.usuarioForm.cargo?.trim() || null,
       tipo_usuario: this.usuarioForm.tipo_usuario,
       situacao: this.usuarioForm.situacao
     };

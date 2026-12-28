@@ -9,16 +9,55 @@ use Illuminate\Support\Facades\DB;
 
 class LogController extends Controller
 {
-    private function formatarMovimentacao(Movimentacao $m): array
+    /**
+     * Remove referências de endereço IP dos detalhes do log quando o usuário não for Master (Nível 100).
+     * O IP permanece salvo integralmente no banco para auditoria do Nível 100.
+     */
+    private function sanitizarDetalhesParaPerfil(?string $texto, bool $ehMaster): ?string
     {
+        if ($ehMaster || $texto === null || $texto === '') {
+            return $texto;
+        }
+
+        // 1) Remove "(IP: ...)" completo (inclui IPv4 com pontos, IPv6 ou texto)
+        $limpo = preg_replace('/\s*\(\s*IP:\s*[^)\r\n]+\)/iu', '', $texto);
+
+        // 2) Remove " — IP: 10.182.x.x" ou " - IP: ::1" ou " — IP: IP não identificado" preservando ponto final da frase
+        $limpo = preg_replace('/\s*[—–-]\s*IP:\s*(?:[0-9]{1,3}(?:\.[0-9]{1,3}){3}|[0-9a-fA-F:]{2,}|[^.,;)\r\n]+)/iu', '', (string) $limpo);
+
+        // 3) Fallback para qualquer outra ocorrência de "IP: ..."
+        $limpo = preg_replace('/\s*\bIP:\s*(?:[0-9]{1,3}(?:\.[0-9]{1,3}){3}|[0-9a-fA-F:]{2,}|[^\s.,;)\r\n]+)/iu', '', (string) $limpo);
+
+        $limpo = preg_replace('/\s{2,}/', ' ', (string) $limpo);
+        $limpo = preg_replace('/\s+([.,;])/', '$1', (string) $limpo);
+        $limpo = preg_replace('/\.{2,}/', '.', (string) $limpo);
+
+        return trim((string) $limpo);
+    }
+
+    private function formatarMovimentacao(Movimentacao $m, bool $ehMaster): array
+    {
+        if (!$ehMaster) {
+            $m->itens->each(function ($item) {
+                $eq = $item->equipamento;
+                if ($eq && is_array($eq->detalhes_almoxarifado) && array_key_exists('ip_rede', $eq->detalhes_almoxarifado)) {
+                    $det = $eq->detalhes_almoxarifado;
+                    unset($det['ip_rede']);
+                    $eq->setAttribute('detalhes_almoxarifado', empty($det) ? null : $det);
+                }
+            });
+        }
+
+        $motivo = $this->sanitizarDetalhesParaPerfil($m->motivo, $ehMaster);
+
         return [
             'uid'               => 'mov-' . $m->id,
             'id'                => $m->id,
             'origem'            => 'equipamento',
             'created_at'        => $m->created_at?->toIso8601String(),
             'tipo'              => $m->tipo ? ['id' => $m->tipo->id, 'nome' => $m->tipo->nome] : null,
-            'motivo'            => $m->motivo,
-            'detalhes'          => $m->motivo,
+            'motivo'            => $motivo,
+            'detalhes'          => $motivo,
             'cadastrador'       => $m->cadastrador ? [
                 'id'           => $m->cadastrador->id,
                 'nome'         => $m->cadastrador->nome,
@@ -32,16 +71,18 @@ class LogController extends Controller
         ];
     }
 
-    private function formatarAtividade(LogAtividade $a): array
+    private function formatarAtividade(LogAtividade $a, bool $ehMaster): array
     {
+        $detalhes = $this->sanitizarDetalhesParaPerfil($a->detalhes, $ehMaster);
+
         return [
             'uid'         => 'sys-' . $a->id,
             'id'          => $a->id,
             'origem'      => 'sistema',
             'created_at'  => $a->created_at?->toIso8601String(),
             'tipo'        => ['nome' => $a->tipo_acao],
-            'motivo'      => $a->detalhes,
-            'detalhes'    => $a->detalhes,
+            'motivo'      => $detalhes,
+            'detalhes'    => $detalhes,
             'cadastrador' => $a->autor ? [
                 'id'           => $a->autor->id,
                 'nome'         => $a->autor->nome,
@@ -53,6 +94,8 @@ class LogController extends Controller
 
     public function index(Request $request)
     {
+        $ehMaster = (bool) $request->user()?->isMaster();
+
         $categoria = $request->query('categoria', 'todos');
         if (!in_array($categoria, ['todos', 'equipamentos', 'sistema'], true)) {
             $categoria = 'todos';
@@ -75,7 +118,7 @@ class LogController extends Controller
                 ->orderBy('id', 'desc')
                 ->paginate($perPage, ['*'], 'page', $page);
 
-            $data = $paginacao->getCollection()->map(fn (Movimentacao $m) => $this->formatarMovimentacao($m))->values();
+            $data = $paginacao->getCollection()->map(fn (Movimentacao $m) => $this->formatarMovimentacao($m, $ehMaster))->values();
 
             return response()->json([
                 'data'         => $data,
@@ -94,7 +137,7 @@ class LogController extends Controller
                 ->orderBy('id', 'desc')
                 ->paginate($perPage, ['*'], 'page', $page);
 
-            $data = $paginacao->getCollection()->map(fn (LogAtividade $a) => $this->formatarAtividade($a))->values();
+            $data = $paginacao->getCollection()->map(fn (LogAtividade $a) => $this->formatarAtividade($a, $ehMaster))->values();
 
             return response()->json([
                 'data'         => $data,
@@ -148,9 +191,9 @@ class LogController extends Controller
         $data = [];
         foreach ($linhas as $linha) {
             if ($linha->origem === 'equipamento' && isset($movs[$linha->id])) {
-                $data[] = $this->formatarMovimentacao($movs[$linha->id]);
+                $data[] = $this->formatarMovimentacao($movs[$linha->id], $ehMaster);
             } elseif ($linha->origem === 'sistema' && isset($atividades[$linha->id])) {
-                $data[] = $this->formatarAtividade($atividades[$linha->id]);
+                $data[] = $this->formatarAtividade($atividades[$linha->id], $ehMaster);
             }
         }
 

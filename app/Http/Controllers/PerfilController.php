@@ -54,6 +54,15 @@ class PerfilController extends Controller
 
         $sessoesAtivas = $funcionario->tokens()->count();
 
+        // Prioriza o cargo cadastrado manualmente no funcionário; se vazio, busca automaticamente da coleta do AD
+        $cargoResolvido = trim((string) ($funcionario->cargo ?? ''));
+        if ($cargoResolvido === '' || strtoupper($cargoResolvido) === 'N/A') {
+            $cargoAd = $maquinas
+                ->map(fn (Equipamento $eq) => trim((string) ($eq->especificacao?->usuario_cargo ?? '')))
+                ->first(fn (string $c) => $c !== '' && strtoupper($c) !== 'N/A');
+            $cargoResolvido = $cargoAd ?: null;
+        }
+
         return response()->json([
             'perfil' => [
                 'id'           => $funcionario->id,
@@ -61,6 +70,7 @@ class PerfilController extends Controller
                 'cpf'          => $funcionario->cpf,
                 'email'        => $funcionario->email,
                 'setor'        => $funcionario->setor,
+                'cargo'        => $cargoResolvido,
                 'unidade'      => $funcionario->unidade?->nome,
                 'tipo_usuario' => $funcionario->tipo_usuario,
                 'nivel_acesso' => $funcionario->nivel_acesso,

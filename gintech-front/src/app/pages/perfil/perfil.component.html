@@ -50,6 +50,9 @@
             </div>
             <div class="min-w-0">
               <h3 class="text-lg font-bold text-gray-900 truncate">{{ perfil.nome }}</h3>
+              @if (perfil.cargo) {
+                <p class="text-sm text-gray-600 font-medium truncate">{{ perfil.cargo }}</p>
+              }
               <div class="flex flex-wrap items-center gap-2 mt-1">
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
                       [ngClass]="perfil.nivel_acesso === 'superadmin'
@@ -93,10 +96,15 @@
               <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Unidade</div>
               <div class="text-gray-900 font-medium mt-1">{{ perfil.unidade || 'Sede PGE' }}</div>
             </div>
+
+            <div class="bg-gray-50 border border-gray-200 rounded-md p-3 sm:col-span-2">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Cargo / Função</div>
+              <div class="text-gray-900 font-medium mt-1">{{ perfil.cargo || 'Não informado' }}</div>
+            </div>
           </div>
 
           <p class="text-xs text-gray-500 bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-2 rounded-r">
-            Caso precise corrigir nome, CPF, e-mail ou setor, solicite a atualização a um administrador da GIN.
+            Caso precise corrigir nome, CPF, e-mail, setor ou cargo, solicite a atualização a um administrador da GIN.
           </p>
         </div>
       }
