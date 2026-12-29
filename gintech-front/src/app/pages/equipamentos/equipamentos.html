@@ -77,11 +77,69 @@
     </div>
   }
 
+  <!-- Abas por Categoria (Todos | Computadores | Monitores (Desktops) | Periféricos & Almoxarifado) -->
+  <div class="border-b border-gray-200 mb-4 overflow-x-auto">
+    <nav class="flex gap-5 -mb-px whitespace-nowrap">
+      <button type="button"
+              (click)="trocarAbaCategoria('todos')"
+              class="py-2.5 px-1 border-b-2 text-sm font-medium transition-colors inline-flex items-center gap-2"
+              [ngClass]="abaCategoria === 'todos'
+                ? 'border-pge-primary text-pge-primary'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'">
+        <span>Todos</span>
+        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold"
+              [ngClass]="abaCategoria === 'todos' ? 'bg-pge-soft text-pge-primary' : 'bg-gray-100 text-gray-600'">
+          {{ contagensAbas.todos }}
+        </span>
+      </button>
+
+      <button type="button"
+              (click)="trocarAbaCategoria('computadores')"
+              class="py-2.5 px-1 border-b-2 text-sm font-medium transition-colors inline-flex items-center gap-2"
+              [ngClass]="abaCategoria === 'computadores'
+                ? 'border-pge-primary text-pge-primary'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'">
+        <span>Computadores</span>
+        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold"
+              [ngClass]="abaCategoria === 'computadores' ? 'bg-pge-soft text-pge-primary' : 'bg-gray-100 text-gray-600'">
+          {{ contagensAbas.computadores }}
+        </span>
+      </button>
+
+      <button type="button"
+              (click)="trocarAbaCategoria('monitores_desktops')"
+              class="py-2.5 px-1 border-b-2 text-sm font-medium transition-colors inline-flex items-center gap-2"
+              [ngClass]="abaCategoria === 'monitores_desktops'
+                ? 'border-pge-primary text-pge-primary'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'">
+        <span>Monitores</span>
+        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold"
+              [ngClass]="abaCategoria === 'monitores_desktops' ? 'bg-pge-soft text-pge-primary' : 'bg-gray-100 text-gray-600'">
+          {{ contagensAbas.monitores_desktops }}
+        </span>
+      </button>
+
+      <button type="button"
+              (click)="trocarAbaCategoria('perifericos')"
+              class="py-2.5 px-1 border-b-2 text-sm font-medium transition-colors inline-flex items-center gap-2"
+              [ngClass]="abaCategoria === 'perifericos'
+                ? 'border-pge-primary text-pge-primary'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'">
+        <span>Periféricos &amp; Almoxarifado</span>
+        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold"
+              [ngClass]="abaCategoria === 'perifericos' ? 'bg-pge-soft text-pge-primary' : 'bg-gray-100 text-gray-600'">
+          {{ contagensAbas.perifericos }}
+        </span>
+      </button>
+    </nav>
+  </div>
+
   <div class="flex gap-6 items-start">
 
     <!-- Container Principal: Filtros + Tabela (Esquerda) -->
     <div class="flex-1 min-w-0">
 
+      @if (abaCategoria !== 'monitores_desktops') {
       <!-- Barra de Filtros -->
       <div class="bg-white px-4 py-3.5 rounded-lg shadow-sm border border-gray-200 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
         <div>
@@ -182,7 +240,22 @@
                     <span class="text-gray-400 italic text-xs">—</span>
                   }
                 </td>
-                <td class="p-4 text-gray-600">{{ item.tipo }}</td>
+                <td class="p-4 text-gray-600">
+                  <div>{{ item.tipo }}</div>
+                  @if (item.tipo?.toLowerCase() === 'desktop' && contarMonitoresExternos(item) > 0) {
+                    <div class="mt-0.5">
+                      <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-pge-soft text-pge-navy border border-pge-border">
+                        {{ contarMonitoresExternos(item) }} {{ contarMonitoresExternos(item) === 1 ? 'monitor' : 'monitores' }}
+                      </span>
+                    </div>
+                  } @else if (item.tipo?.toLowerCase() === 'notebook' && contarMonitoresExternos(item) > 0) {
+                    <div class="mt-0.5">
+                      <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        +{{ contarMonitoresExternos(item) }} externo{{ contarMonitoresExternos(item) > 1 ? 's' : '' }}
+                      </span>
+                    </div>
+                  }
+                </td>
                 <td class="p-4">
                   <span class="px-2 py-1 rounded-full text-xs font-medium"
                         [class.bg-green-100]="item.status === 'Ativo'" [class.text-green-800]="item.status === 'Ativo'"
@@ -244,6 +317,249 @@
           </div>
         </div>
       </div>
+      } @else {
+        <!-- ================= ABA DEDICADA: MONITORES CONECTADOS (DESKTOPS E NOTEBOOKS) ================= -->
+        <div class="space-y-4">
+          <!-- Cards de Resumo (Externos vs Tela Própria de Notebook) -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <button type="button"
+                    (click)="filtrarCardMonitores('todos', 'externos', '')"
+                    class="bg-white rounded-lg shadow-sm border p-3.5 text-left transition-all"
+                    [ngClass]="filtrosMonitores.tipo_equipamento === 'todos' && filtrosMonitores.origem_tela === 'externos' && !filtrosMonitores.qtd_monitores ? 'border-pge-primary ring-1 ring-pge-primary' : 'border-gray-200 hover:bg-gray-50'">
+              <div class="text-xs font-medium text-gray-500">Monitores Externos</div>
+              <div class="text-2xl font-bold text-gray-900 mt-1">{{ resumoMonitores.total_monitores }}</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">Desktops + Notebooks</div>
+            </button>
+
+            <button type="button"
+                    (click)="filtrarCardMonitores('desktop', 'externos', '')"
+                    class="bg-white rounded-lg shadow-sm border border-l-4 border-l-blue-500 p-3.5 text-left transition-all"
+                    [ngClass]="filtrosMonitores.tipo_equipamento === 'desktop' && filtrosMonitores.origem_tela === 'externos' && !filtrosMonitores.qtd_monitores ? 'border-blue-500 bg-blue-50/40 ring-1 ring-blue-400' : 'border-blue-200 hover:bg-blue-50/30'">
+              <div class="text-xs font-semibold text-blue-700">Em Desktops</div>
+              <div class="text-2xl font-bold text-blue-900 mt-1">{{ resumoMonitores.monitores_desktops }}</div>
+              <div class="text-[11px] text-blue-700/80 mt-0.5">
+                1m: {{ resumoMonitores.desktops_com_1 }} • 2m: {{ resumoMonitores.desktops_com_2 }} • 3+: {{ resumoMonitores.desktops_com_3_mais }}
+              </div>
+            </button>
+
+            <button type="button"
+                    (click)="filtrarCardMonitores('notebook', 'externos', '')"
+                    class="bg-white rounded-lg shadow-sm border border-l-4 border-l-emerald-500 p-3.5 text-left transition-all"
+                    [ngClass]="filtrosMonitores.tipo_equipamento === 'notebook' && filtrosMonitores.origem_tela === 'externos' ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-400' : 'border-emerald-200 hover:bg-emerald-50/30'">
+              <div class="text-xs font-semibold text-emerald-700">Externos (Notebooks)</div>
+              <div class="text-2xl font-bold text-emerald-900 mt-1">{{ resumoMonitores.monitores_notebooks_externos }}</div>
+              <div class="text-[11px] text-emerald-700/80 mt-0.5">em {{ resumoMonitores.notebooks_com_externo }} notebook(s)</div>
+            </button>
+
+            <button type="button"
+                    (click)="filtrarCardMonitores('notebook', 'integrada', '')"
+                    class="bg-white rounded-lg shadow-sm border border-l-4 border-l-amber-500 p-3.5 text-left transition-all"
+                    [ngClass]="filtrosMonitores.origem_tela === 'integrada' ? 'border-amber-500 bg-amber-50/50 ring-1 ring-amber-400' : 'border-amber-200 hover:bg-amber-50/30'">
+              <div class="text-xs font-semibold text-amber-800">Telas Próprias (Notebooks)</div>
+              <div class="text-2xl font-bold text-amber-950 mt-1">{{ resumoMonitores.telas_integradas_notebooks }}</div>
+              <div class="text-[11px] text-amber-700/90 mt-0.5">Painéis integrados (BOE/CMN/AUO)</div>
+            </button>
+
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 border-l-4 border-l-gray-400 p-3.5 col-span-2 sm:col-span-1">
+              <div class="text-xs font-medium text-gray-600">Desktops sem EDID</div>
+              <div class="text-2xl font-bold text-gray-800 mt-1">{{ resumoMonitores.desktops_sem_monitor }}</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">de {{ resumoMonitores.total_desktops }} desktop(s)</div>
+            </div>
+          </div>
+
+          <!-- Filtros de Monitores -->
+          <div class="bg-white px-4 py-3.5 rounded-lg shadow-sm border border-gray-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+            <div class="lg:col-span-3">
+              <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Buscar Monitor / Máquina</label>
+              <input type="text"
+                     [(ngModel)]="filtrosMonitores.busca"
+                     (keyup.enter)="aplicarFiltrosMonitores()"
+                     placeholder="Modelo, serial, hostname, usuário..."
+                     class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Máquina</label>
+              <select [(ngModel)]="filtrosMonitores.tipo_equipamento" (change)="aplicarFiltrosMonitores()"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="todos">Desktops e Notebooks</option>
+                <option value="desktop">Somente Desktops</option>
+                <option value="notebook">Somente Notebooks</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Tipo de Tela</label>
+              <select [(ngModel)]="filtrosMonitores.origem_tela" (change)="aplicarFiltrosMonitores()"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="externos">Monitores Externos</option>
+                <option value="integrada">Tela Integrada (Notebook)</option>
+                <option value="todos">Todas as Telas</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Setor</label>
+              <select [(ngModel)]="filtrosMonitores.setor" (change)="aplicarFiltrosMonitores()"
+                      class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">Todos</option>
+                @for (s of setoresMonitores; track s) {
+                  <option [value]="s">{{ s }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="lg:col-span-1">
+              <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Externos</label>
+              <select [(ngModel)]="filtrosMonitores.qtd_monitores" (change)="aplicarFiltrosMonitores()"
+                      class="w-full border border-gray-300 rounded-md px-2 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">Todos</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3+">3+</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-2 flex gap-2">
+              <button type="button" (click)="aplicarFiltrosMonitores()"
+                      class="flex-1 px-3 py-2 bg-pge-primary text-white rounded-md text-sm font-medium hover:bg-pge-primaryDark transition-colors">
+                Filtrar
+              </button>
+              <button type="button" (click)="limparFiltrosMonitores()"
+                      class="flex-1 px-3 py-2 text-gray-600 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors">
+                Limpar
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabela de Monitores Conectados -->
+          <div class="bg-white rounded-lg shadow-sm border border-pge-border overflow-x-auto">
+            <div class="bg-pge-rose text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wide">
+                @if (filtrosMonitores.origem_tela === 'integrada') {
+                  Telas Integradas (Próprias dos Notebooks)
+                } @else if (filtrosMonitores.origem_tela === 'todos') {
+                  Todas as Telas &amp; Monitores (Desktops e Notebooks)
+                } @else {
+                  Monitores Externos Conectados (Desktops e Notebooks)
+                }
+              </span>
+              <span class="text-xs text-white/90">{{ totalRegistrosMonitores }} registro(s) exibido(s)</span>
+            </div>
+
+            <table class="w-full text-left border-collapse whitespace-nowrap">
+              <thead>
+                <tr class="bg-pge-thead text-white text-xs uppercase tracking-wider">
+                  <th class="px-4 py-3 font-semibold">Monitor / Fabricante</th>
+                  <th class="px-4 py-3 font-semibold">Classificação</th>
+                  <th class="px-4 py-3 font-semibold">Nº Série (EDID)</th>
+                  <th class="px-4 py-3 font-semibold">Máquina Conectada</th>
+                  <th class="px-4 py-3 font-semibold">Setor / Usuário</th>
+                  <th class="px-4 py-3 font-semibold text-center">Detalhes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 text-sm text-gray-800">
+                @for (mon of monitoresDesktops; track mon.id) {
+                  <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="px-4 py-3.5">
+                      <div class="font-medium text-gray-900">
+                        {{ mon.modelo || (mon.eh_tela_integrada ? 'Tela Integrada do Notebook' : 'Modelo não identificado') }}
+                      </div>
+                      <div class="text-xs text-gray-500">
+                        {{ mon.eh_tela_integrada ? 'Painel OEM:' : 'Fabricante:' }} {{ mon.fabricante || '—' }}
+                        <span class="mx-1">•</span>
+                        Posição {{ mon.posicao }}
+                      </div>
+                    </td>
+
+                    <td class="px-4 py-3.5">
+                      @if (mon.eh_tela_integrada) {
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                          Tela Integrada (Própria)
+                        </span>
+                      } @else {
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                          Monitor Externo
+                        </span>
+                        @if (mon.total_monitores_desktop > 1) {
+                          <div class="text-[11px] text-gray-500 mt-0.5">{{ mon.total_monitores_desktop }} externos na máquina</div>
+                        }
+                      }
+                    </td>
+
+                    <td class="px-4 py-3.5 font-mono text-xs text-gray-700">
+                      {{ mon.numero_serie && mon.numero_serie !== '0' ? mon.numero_serie : '—' }}
+                    </td>
+
+                    <td class="px-4 py-3.5">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono font-semibold text-gray-900">
+                          {{ mon.desktop?.hostname || mon.desktop?.nome || '—' }}
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                              [ngClass]="mon.desktop?.tipo === 'Notebook'
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                : 'bg-gray-100 text-gray-700 border border-gray-200'">
+                          {{ mon.desktop?.tipo || 'Desktop' }}
+                        </span>
+                      </div>
+                      <div class="text-xs text-gray-500">
+                        Patr: <span class="font-mono">{{ mon.desktop?.numero_patrimonio || '—' }}</span>
+                        <span class="mx-1">•</span>
+                        {{ mon.desktop?.status || '—' }}
+                      </div>
+                    </td>
+
+                    <td class="px-4 py-3.5">
+                      <div class="text-xs font-medium text-gray-800">{{ mon.desktop?.setor || 'Setor não informado' }}</div>
+                      <div class="text-xs text-blue-600/80">{{ mon.desktop?.usuario_nome || mon.desktop?.usuario_login || '—' }}</div>
+                    </td>
+
+                    <td class="px-4 py-3.5 text-center">
+                      @if (mon.desktop?.id) {
+                        <button type="button"
+                                (click)="abrirDetalhesDesktopPorId(mon.desktop.id)"
+                                class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-pge-soft text-pge-primary hover:bg-pge-primary hover:text-white transition-colors">
+                          Ver Máquina
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="px-6 py-8 text-center text-gray-500">
+                      {{ carregandoMonitores ? 'Carregando monitores...' : 'Nenhum monitor encontrado para os filtros selecionados.' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            <!-- Paginação Monitores -->
+            <div class="bg-gray-50 px-5 py-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+              <span class="text-xs sm:text-sm text-gray-700">
+                Página <span class="font-medium">{{ paginaMonitores }}</span> de <span class="font-medium">{{ totalPaginasMonitores }}</span>
+                <span class="text-gray-400 ml-2">({{ totalRegistrosMonitores }} monitor(es))</span>
+              </span>
+
+              <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm">
+                <button type="button"
+                        (click)="mudarPaginaMonitores(paginaMonitores - 1)"
+                        [disabled]="paginaMonitores <= 1"
+                        class="relative inline-flex items-center rounded-l-md px-3 py-1.5 text-gray-600 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium">
+                  Anterior
+                </button>
+                <button type="button"
+                        (click)="mudarPaginaMonitores(paginaMonitores + 1)"
+                        [disabled]="paginaMonitores >= totalPaginasMonitores"
+                        class="relative inline-flex items-center rounded-r-md px-3 py-1.5 text-gray-600 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium">
+                  Próxima
+                </button>
+              </nav>
+            </div>
+          </div>
+        </div>
+      }
     </div>
 
     <!-- Dashboard Lateral (Direita — telas largas) -->
@@ -1000,110 +1316,399 @@
     </div>
   }
 
-  <!-- MODAL: HISTÓRICO DE MOVIMENTAÇÕES (LOGS DO EQUIPAMENTO) -->
+  <!-- MODAL: HISTÓRICO / LOGS DA MÁQUINA (ACESSOS, MONITORES E MOVIMENTAÇÕES) -->
   @if (mostrarModalHistorico && equipamentoHistorico) {
     <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
 
         <!-- Cabeçalho -->
         <div class="px-6 py-4 bg-pge-thead text-white flex justify-between items-center">
           <div>
-            <h2 class="text-lg font-bold text-white">Histórico de Movimentações</h2>
+            <h2 class="text-lg font-bold text-white">Histórico / Logs da Máquina</h2>
             <p class="text-xs text-white/80 font-mono">
               {{ equipamentoHistorico.hostname || equipamentoHistorico.nome }}
               • Patrimônio: {{ equipamentoHistorico.numero_patrimonio || '—' }}
               • Setor atual: {{ equipamentoHistorico.setor || '—' }}
             </p>
           </div>
-          <button (click)="fecharHistorico()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+          <button type="button" (click)="fecharHistorico()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+        </div>
+
+        <!-- Barra de Abas do Histórico -->
+        <div class="px-6 pt-3 bg-gray-50 border-b border-gray-200 flex flex-wrap gap-1.5">
+          <button type="button"
+                  (click)="abaHistorico = 'acessos'"
+                  class="px-3.5 py-2 text-xs font-semibold rounded-t-md border-b-2 transition-colors flex items-center gap-1.5"
+                  [ngClass]="abaHistorico === 'acessos'
+                    ? 'border-pge-primary text-pge-primary bg-white'
+                    : 'border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-100'">
+            <span>Acessos na Máquina</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px]"
+                  [ngClass]="abaHistorico === 'acessos' ? 'bg-pge-soft text-pge-primary' : 'bg-gray-200 text-gray-700'">
+              {{ historicoAcessos.length }}
+            </span>
+          </button>
+
+          <button type="button"
+                  (click)="abaHistorico = 'monitores'"
+                  class="px-3.5 py-2 text-xs font-semibold rounded-t-md border-b-2 transition-colors flex items-center gap-1.5"
+                  [ngClass]="abaHistorico === 'monitores'
+                    ? 'border-pge-rose text-pge-roseDark bg-white'
+                    : 'border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-100'">
+            <span>Alterações de Monitores</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px]"
+                  [ngClass]="abaHistorico === 'monitores' ? 'bg-pge-roseSoft text-pge-roseDark' : 'bg-gray-200 text-gray-700'">
+              {{ historicoMonitores.length }}
+            </span>
+          </button>
+
+          <button type="button"
+                  (click)="abaHistorico = 'movimentacoes'"
+                  class="px-3.5 py-2 text-xs font-semibold rounded-t-md border-b-2 transition-colors flex items-center gap-1.5"
+                  [ngClass]="abaHistorico === 'movimentacoes'
+                    ? 'border-pge-thead text-pge-thead bg-white'
+                    : 'border-transparent text-gray-600 hover:text-gray-900 hover:bg-gray-100'">
+            <span>Movimentações (Patrimônio)</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px]"
+                  [ngClass]="abaHistorico === 'movimentacoes' ? 'bg-pge-soft text-pge-thead' : 'bg-gray-200 text-gray-700'">
+              {{ historicoMovimentacoes.length }}
+            </span>
+          </button>
         </div>
 
         <!-- Corpo -->
         <div class="p-6 overflow-y-auto space-y-4 text-sm">
-          @if (carregandoHistorico) {
-            <div class="py-10 text-center text-gray-500 text-sm">Carregando histórico...</div>
-          } @else if (historicoMovimentacoes.length === 0) {
-            <div class="py-10 text-center text-gray-500 text-sm">
-              Nenhuma movimentação registrada para este equipamento ainda.
-            </div>
-          } @else {
-            <div class="space-y-3">
-              @for (mov of historicoMovimentacoes; track mov.id) {
-                <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/70 space-y-2">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                            [ngClass]="{
-                              'bg-blue-100 text-blue-800': mov.tipo?.nome === 'Transferência',
-                              'bg-yellow-100 text-yellow-800': mov.tipo?.nome === 'Manutenção',
-                              'bg-green-100 text-green-800': mov.tipo?.nome === 'Retorno / Reativação' || mov.tipo?.nome === 'Cadastro Inicial',
-                              'bg-red-100 text-red-800': mov.tipo?.nome === 'Baixa / Inativação',
-                              'bg-gray-200 text-gray-800': mov.tipo?.nome !== 'Transferência' && mov.tipo?.nome !== 'Manutenção' && mov.tipo?.nome !== 'Retorno / Reativação' && mov.tipo?.nome !== 'Cadastro Inicial' && mov.tipo?.nome !== 'Baixa / Inativação'
-                            }">
-                        {{ mov.tipo?.nome || 'Registro' }}
-                      </span>
+          @if (erroHistorico) {
+            <div class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-xs">{{ erroHistorico }}</div>
+          }
+          @if (sucessoHistorico) {
+            <div class="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-md text-xs">{{ sucessoHistorico }}</div>
+          }
 
-                      @if (mov.categoria) {
-                        <span class="px-2 py-0.5 rounded bg-white border border-gray-200 text-xs text-gray-700 font-medium">
-                          {{ mov.categoria }}
-                        </span>
+          @if (carregandoHistorico) {
+            <div class="py-10 text-center text-gray-500 text-sm">Carregando histórico da máquina...</div>
+          } @else {
+
+            <!-- ABA 1: ACESSOS NA MÁQUINA -->
+            @if (abaHistorico === 'acessos') {
+              <!-- Card Fixo: Usuário Principal -->
+              <div class="bg-pge-soft/60 border border-pge-primary/25 rounded-lg p-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-pge-primary text-white">
+                        Usuário Principal
+                      </span>
+                      <span class="text-[11px] text-gray-500">Preservado mesmo quando outra pessoa faz login</span>
+                    </div>
+                    <div class="text-sm font-bold text-gray-900">
+                      {{ usuarioPrincipalHistorico?.nome || usuarioPrincipalHistorico?.login || 'Não definido ainda' }}
+                    </div>
+                    <div class="text-xs text-gray-600 mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                      @if (usuarioPrincipalHistorico?.login) {
+                        <span class="font-mono">Login: {{ usuarioPrincipalHistorico.login }}</span>
+                      }
+                      @if (usuarioPrincipalHistorico?.email) {
+                        <span>{{ usuarioPrincipalHistorico.email }}</span>
+                      }
+                      @if (usuarioPrincipalHistorico?.cargo) {
+                        <span class="text-gray-500">• {{ usuarioPrincipalHistorico.cargo }}</span>
                       }
                     </div>
-
-                    <span class="text-xs text-gray-500 font-mono">
-                      {{ mov.created_at | date:'dd/MM/yyyy HH:mm' }}
-                    </span>
                   </div>
+                </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-700">
-                    @if (mov.setor_origem || mov.setor_destino) {
-                      <div>
-                        <span class="font-medium text-gray-500">Setor:</span>
-                        {{ mov.setor_origem || '—' }} → <span class="font-semibold text-gray-900">{{ mov.setor_destino || '—' }}</span>
+                @if (ultimoAcessoHistorico?.diferente_do_principal) {
+                  <div class="mt-3 pt-3 border-t border-pge-primary/15 flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                    <div class="text-xs text-amber-900">
+                      <span class="font-semibold">Último acesso diferente detectado:</span>
+                      {{ ultimoAcessoHistorico.nome || ultimoAcessoHistorico.login }}
+                      @if (ultimoAcessoHistorico.login && ultimoAcessoHistorico.nome) {
+                        <span class="font-mono text-amber-800">({{ ultimoAcessoHistorico.login }})</span>
+                      }
+                      @if (ultimoAcessoHistorico.em) {
+                        <span class="text-amber-700"> em {{ ultimoAcessoHistorico.em | date:'dd/MM/yyyy HH:mm' }}</span>
+                      }
+                    </div>
+                    <button type="button"
+                            [disabled]="salvandoUsuarioPrincipal"
+                            (click)="promoverUsuarioPrincipal({
+                              usuario_login: ultimoAcessoHistorico.login,
+                              usuario_nome: ultimoAcessoHistorico.nome,
+                              usuario_email: ultimoAcessoHistorico.email,
+                              usuario_cargo: ultimoAcessoHistorico.cargo
+                            })"
+                            class="px-2.5 py-1 rounded text-[11px] font-semibold bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 transition-colors">
+                      Definir como Principal
+                    </button>
+                  </div>
+                }
+              </div>
+
+              <!-- Linha do Tempo de Acessos -->
+              @if (historicoAcessos.length === 0) {
+                <div class="py-8 text-center text-gray-500 text-xs bg-gray-50 border border-gray-200 rounded-lg">
+                  Nenhum registro de acesso coletado para esta máquina ainda.
+                </div>
+              } @else {
+                <div class="space-y-2.5">
+                  @for (acesso of historicoAcessos; track acesso.id) {
+                    <div class="border border-gray-200 rounded-lg p-3.5 bg-gray-50/70 space-y-1.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                                [ngClass]="{
+                                  'bg-amber-100 text-amber-900': acesso.tipo_evento === 'Novo Acesso',
+                                  'bg-indigo-100 text-indigo-800': acesso.tipo_evento === 'Troca de Principal',
+                                  'bg-emerald-100 text-emerald-800': acesso.tipo_evento === 'Acesso Inicial' || acesso.tipo_evento === 'Retorno do Principal',
+                                  'bg-blue-100 text-blue-800': acesso.tipo_evento === 'Vínculo por Movimentação',
+                                  'bg-gray-200 text-gray-700': acesso.tipo_evento !== 'Novo Acesso' && acesso.tipo_evento !== 'Troca de Principal' && acesso.tipo_evento !== 'Acesso Inicial' && acesso.tipo_evento !== 'Retorno do Principal' && acesso.tipo_evento !== 'Vínculo por Movimentação'
+                                }">
+                            {{ acesso.tipo_evento }}
+                          </span>
+
+                          @if (ehMesmoUsuarioPrincipalHistorico(acesso)) {
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-pge-soft text-pge-primary border border-pge-primary/20">
+                              Principal Atual
+                            </span>
+                          }
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                          @if (!ehMesmoUsuarioPrincipalHistorico(acesso) && (acesso.usuario_login || acesso.usuario_nome)) {
+                            <button type="button"
+                                    [disabled]="salvandoUsuarioPrincipal"
+                                    (click)="promoverUsuarioPrincipal({
+                                      acesso_log_id: acesso.id,
+                                      usuario_login: acesso.usuario_login,
+                                      usuario_nome: acesso.usuario_nome,
+                                      usuario_email: acesso.usuario_email,
+                                      usuario_cargo: acesso.usuario_cargo
+                                    })"
+                                    class="px-2 py-0.5 rounded border border-pge-primary/40 text-pge-primary hover:bg-pge-primary hover:text-white text-[11px] font-medium transition-colors disabled:opacity-50">
+                              Tornar Principal
+                            </button>
+                          }
+                          <span class="text-xs text-gray-500 font-mono">
+                            {{ (acesso.data_coleta || acesso.created_at) | date:'dd/MM/yyyy HH:mm' }}
+                          </span>
+                        </div>
                       </div>
-                    }
 
-                    @if (mov.status_anterior || mov.status_novo) {
-                      <div>
-                        <span class="font-medium text-gray-500">Status:</span>
-                        {{ mov.status_anterior || '—' }} → <span class="font-semibold text-gray-900">{{ mov.status_novo || '—' }}</span>
-                      </div>
-                    }
-
-                    @if (mov.solicitante_nome || mov.solicitante?.nome || mov.solicitante_email) {
-                      <div>
-                        <span class="font-medium text-gray-500">Solicitante:</span>
-                        {{ mov.solicitante_nome || mov.solicitante?.nome || mov.solicitante_email }}
-                        @if (mov.solicitante_email && (mov.solicitante_nome || mov.solicitante?.nome)) {
-                          <span class="text-gray-500">({{ mov.solicitante_email }})</span>
+                      <div class="text-xs text-gray-800 font-medium">
+                        {{ acesso.usuario_nome || acesso.usuario_login || 'Usuário não identificado' }}
+                        @if (acesso.usuario_login && acesso.usuario_nome) {
+                          <span class="font-mono text-gray-500 font-normal">({{ acesso.usuario_login }})</span>
+                        }
+                        @if (acesso.usuario_email) {
+                          <span class="text-gray-500 font-normal"> • {{ acesso.usuario_email }}</span>
                         }
                       </div>
-                    }
 
-                    <div>
-                      <span class="font-medium text-gray-500">Registrado por:</span>
-                      {{ mov.cadastrador?.nome || 'Sistema' }}
-                    </div>
-                  </div>
-
-                  @if (mov.motivo) {
-                    <div class="text-xs text-gray-700 bg-white border border-gray-200 rounded p-2.5 whitespace-pre-line">
-                      {{ mov.motivo }}
+                      @if (acesso.observacao || acesso.registrado_por?.nome) {
+                        <div class="text-[11px] text-gray-600 flex flex-wrap justify-between gap-2">
+                          <span>{{ acesso.observacao || '' }}</span>
+                          @if (acesso.registrado_por?.nome) {
+                            <span class="text-gray-500">Por: <strong>{{ acesso.registrado_por.nome }}</strong></span>
+                          }
+                        </div>
+                      }
                     </div>
                   }
                 </div>
               }
-            </div>
+            }
+
+            <!-- ABA 2: ALTERAÇÕES E MOVIMENTAÇÕES DE MONITORES -->
+            @if (abaHistorico === 'monitores') {
+              <!-- Resumo dos Monitores Atuais por Posição -->
+              <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark mb-2.5">
+                  Configuração Atual de Monitores ({{ monitoresAtuaisHistorico.length }})
+                </h3>
+                @if (monitoresAtuaisHistorico.length > 0) {
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    @for (mon of monitoresAtuaisHistorico; track mon.id) {
+                      <div class="bg-white border border-gray-200 rounded-md px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5 mb-0.5">
+                            <span class="px-1.5 py-0.5 rounded bg-pge-thead text-white text-[10px] font-bold">
+                              Posição {{ mon.posicao }}
+                            </span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                                  [ngClass]="mon.eh_tela_integrada ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800'">
+                              {{ mon.eh_tela_integrada ? 'Tela Integrada' : 'Monitor Externo' }}
+                            </span>
+                          </div>
+                          <div class="font-medium text-gray-800 truncate">
+                            {{ mon.modelo || (mon.eh_tela_integrada ? 'Tela Integrada do Notebook' : 'Não identificado') }}
+                            @if (mon.fabricante) {
+                              <span class="text-gray-500 font-normal">({{ mon.fabricante }})</span>
+                            }
+                          </div>
+                        </div>
+                        <span class="text-[11px] font-mono text-gray-500 shrink-0">
+                          {{ mon.numero_serie && mon.numero_serie !== '0' ? mon.numero_serie : '—' }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="text-xs text-gray-500 italic">Nenhum monitor conectado na última coleta.</p>
+                }
+              </div>
+
+              <!-- Linha do Tempo de Alterações de Monitores -->
+              @if (historicoMonitores.length === 0) {
+                <div class="py-8 text-center text-gray-500 text-xs bg-gray-50 border border-gray-200 rounded-lg">
+                  Nenhuma alteração ou troca de monitor detectada nesta máquina desde o início do monitoramento.
+                  <div class="text-[11px] text-gray-400 mt-1">
+                    Trocas de monitor, conexões, remoções e mudanças de ordem (Posição 1 ↔ Posição 2) serão registradas automaticamente nas próximas coletas AD.
+                  </div>
+                </div>
+              } @else {
+                <div class="space-y-2.5">
+                  @for (mlog of historicoMonitores; track mlog.id) {
+                    <div class="border border-gray-200 rounded-lg p-3.5 bg-gray-50/70 space-y-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                                [ngClass]="{
+                                  'bg-purple-100 text-purple-800': mlog.tipo_evento === 'Troca de Monitor',
+                                  'bg-amber-100 text-amber-900': mlog.tipo_evento === 'Alteração de Ordem',
+                                  'bg-emerald-100 text-emerald-800': mlog.tipo_evento === 'Monitor Conectado',
+                                  'bg-red-100 text-red-800': mlog.tipo_evento === 'Monitor Removido',
+                                  'bg-gray-200 text-gray-700': mlog.tipo_evento !== 'Troca de Monitor' && mlog.tipo_evento !== 'Alteração de Ordem' && mlog.tipo_evento !== 'Monitor Conectado' && mlog.tipo_evento !== 'Monitor Removido'
+                                }">
+                            {{ mlog.tipo_evento }}
+                          </span>
+
+                          @if (mlog.posicao_anterior || mlog.posicao_nova) {
+                            <span class="px-2 py-0.5 rounded bg-white border border-gray-200 text-[11px] font-mono text-gray-700">
+                              @if (mlog.posicao_anterior && mlog.posicao_nova && mlog.posicao_anterior !== mlog.posicao_nova) {
+                                Posição {{ mlog.posicao_anterior }} → Posição {{ mlog.posicao_nova }}
+                              } @else {
+                                Posição {{ mlog.posicao_nova || mlog.posicao_anterior }}
+                              }
+                            </span>
+                          }
+                        </div>
+
+                        <span class="text-xs text-gray-500 font-mono">
+                          {{ (mlog.data_coleta || mlog.created_at) | date:'dd/MM/yyyy HH:mm' }}
+                        </span>
+                      </div>
+
+                      <div class="text-xs text-gray-800">{{ mlog.detalhes }}</div>
+
+                      @if (mlog.monitor_anterior || mlog.monitor_novo) {
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                          @if (mlog.monitor_anterior) {
+                            <div class="bg-white border border-gray-200 rounded px-2.5 py-1.5">
+                              <span class="text-gray-400 font-semibold uppercase text-[10px]">Antes (Pos. {{ mlog.posicao_anterior || mlog.monitor_anterior.posicao }})</span>
+                              <div class="text-gray-700 font-medium mt-0.5">{{ formatarMonitorHistorico(mlog.monitor_anterior) }}</div>
+                            </div>
+                          }
+                          @if (mlog.monitor_novo) {
+                            <div class="bg-white border border-gray-200 rounded px-2.5 py-1.5">
+                              <span class="text-emerald-700 font-semibold uppercase text-[10px]">Depois (Pos. {{ mlog.posicao_nova || mlog.monitor_novo.posicao }})</span>
+                              <div class="text-gray-900 font-medium mt-0.5">{{ formatarMonitorHistorico(mlog.monitor_novo) }}</div>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            }
+
+            <!-- ABA 3: MOVIMENTAÇÕES PATRIMONIAIS / SETOR -->
+            @if (abaHistorico === 'movimentacoes') {
+              @if (historicoMovimentacoes.length === 0) {
+                <div class="py-10 text-center text-gray-500 text-sm">
+                  Nenhuma movimentação patrimonial registrada para este equipamento ainda.
+                </div>
+              } @else {
+                <div class="space-y-3">
+                  @for (mov of historicoMovimentacoes; track mov.id) {
+                    <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/70 space-y-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                                [ngClass]="{
+                                  'bg-blue-100 text-blue-800': mov.tipo?.nome === 'Transferência',
+                                  'bg-yellow-100 text-yellow-800': mov.tipo?.nome === 'Manutenção',
+                                  'bg-green-100 text-green-800': mov.tipo?.nome === 'Retorno / Reativação' || mov.tipo?.nome === 'Cadastro Inicial',
+                                  'bg-red-100 text-red-800': mov.tipo?.nome === 'Baixa / Inativação',
+                                  'bg-gray-200 text-gray-800': mov.tipo?.nome !== 'Transferência' && mov.tipo?.nome !== 'Manutenção' && mov.tipo?.nome !== 'Retorno / Reativação' && mov.tipo?.nome !== 'Cadastro Inicial' && mov.tipo?.nome !== 'Baixa / Inativação'
+                                }">
+                            {{ mov.tipo?.nome || 'Registro' }}
+                          </span>
+
+                          @if (mov.categoria) {
+                            <span class="px-2 py-0.5 rounded bg-white border border-gray-200 text-xs text-gray-700 font-medium">
+                              {{ mov.categoria }}
+                            </span>
+                          }
+                        </div>
+
+                        <span class="text-xs text-gray-500 font-mono">
+                          {{ mov.created_at | date:'dd/MM/yyyy HH:mm' }}
+                        </span>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-700">
+                        @if (mov.setor_origem || mov.setor_destino) {
+                          <div>
+                            <span class="font-medium text-gray-500">Setor:</span>
+                            {{ mov.setor_origem || '—' }} → <span class="font-semibold text-gray-900">{{ mov.setor_destino || '—' }}</span>
+                          </div>
+                        }
+
+                        @if (mov.status_anterior || mov.status_novo) {
+                          <div>
+                            <span class="font-medium text-gray-500">Status:</span>
+                            {{ mov.status_anterior || '—' }} → <span class="font-semibold text-gray-900">{{ mov.status_novo || '—' }}</span>
+                          </div>
+                        }
+
+                        @if (mov.solicitante_nome || mov.solicitante?.nome || mov.solicitante_email) {
+                          <div>
+                            <span class="font-medium text-gray-500">Solicitante:</span>
+                            {{ mov.solicitante_nome || mov.solicitante?.nome || mov.solicitante_email }}
+                            @if (mov.solicitante_email && (mov.solicitante_nome || mov.solicitante?.nome)) {
+                              <span class="text-gray-500">({{ mov.solicitante_email }})</span>
+                            }
+                          </div>
+                        }
+
+                        <div>
+                          <span class="font-medium text-gray-500">Registrado por:</span>
+                          {{ mov.cadastrador?.nome || 'Sistema' }}
+                        </div>
+                      </div>
+
+                      @if (mov.motivo) {
+                        <div class="text-xs text-gray-700 bg-white border border-gray-200 rounded p-2.5 whitespace-pre-line">
+                          {{ mov.motivo }}
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            }
           }
         </div>
 
         <!-- Rodapé -->
         <div class="px-6 py-3 border-t border-gray-200 bg-gray-50 flex justify-between items-center">
-          <button (click)="fecharHistorico(); abrirMovimentacao(equipamentoHistorico)"
+          <button type="button" (click)="fecharHistorico(); abrirMovimentacao(equipamentoHistorico)"
                   class="px-3.5 py-2 bg-emerald-600 text-white hover:bg-emerald-700 rounded-md text-xs font-medium transition-colors">
             + Nova Movimentação
           </button>
-          <button (click)="fecharHistorico()" class="px-4 py-2 bg-gray-800 text-white hover:bg-gray-900 rounded-md text-sm font-medium transition-colors">
+          <button type="button" (click)="fecharHistorico()" class="px-4 py-2 bg-gray-800 text-white hover:bg-gray-900 rounded-md text-sm font-medium transition-colors">
             Fechar
           </button>
         </div>
@@ -1206,21 +1811,36 @@
             </div>
           }
 
-          <!-- Monitores -->
-          @if (inferirCategoria(equipamentoDetalhes) === 'computador' || equipamentoDetalhes.monitores?.length) {
+          <!-- Monitores & Telas (Desktops e Notebooks, diferenciando Tela Integrada vs Monitor Externo) -->
+          @if (equipamentoDetalhes.tipo?.toLowerCase() === 'desktop' || equipamentoDetalhes.tipo?.toLowerCase() === 'notebook' || equipamentoDetalhes.monitores?.length) {
             <div>
               <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">
-                Monitores Conectados ({{ equipamentoDetalhes.monitores?.length || 0 }})
+                Monitores &amp; Telas ({{ equipamentoDetalhes.monitores?.length || 0 }})
               </h3>
               @if (equipamentoDetalhes.monitores?.length) {
                 <div class="space-y-2">
                   @for (mon of equipamentoDetalhes.monitores; track mon.id) {
-                    <div class="bg-gray-50 p-3 rounded-md border border-gray-200 flex justify-between items-center">
-                      <div>
-                        <span class="font-medium text-gray-800">Monitor {{ mon.posicao }}:</span>
-                        {{ mon.fabricante || '' }} {{ mon.modelo || 'Modelo não identificado' }}
+                    <div class="bg-gray-50 p-3 rounded-md border border-gray-200 flex flex-wrap justify-between items-center gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        @if (mon.eh_tela_integrada) {
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                            Tela Integrada
+                          </span>
+                        } @else {
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                            Monitor Externo
+                          </span>
+                        }
+                        <span class="font-medium text-gray-800">
+                          {{ mon.modelo || (mon.eh_tela_integrada ? 'Tela Integrada do Notebook' : 'Modelo não identificado') }}
+                        </span>
+                        @if (mon.fabricante) {
+                          <span class="text-xs text-gray-500">({{ mon.fabricante }})</span>
+                        }
                       </div>
-                      <span class="text-xs font-mono text-gray-500">Serial: {{ mon.numero_serie || '—' }}</span>
+                      <span class="text-xs font-mono text-gray-500">
+                        Serial: {{ mon.numero_serie && mon.numero_serie !== '0' ? mon.numero_serie : '—' }}
+                      </span>
                     </div>
                   }
                 </div>
@@ -1228,6 +1848,152 @@
                 <p class="text-gray-500 text-xs italic">Nenhum monitor identificado via EDID na última coleta.</p>
               }
             </div>
+          }
+
+          <!-- Periféricos Conectados (Operador, Admin e Master) -->
+          @if (carregandoDetalhes && !equipamentoDetalhes.especificacao?.perifericos_conectados) {
+            <div class="text-xs text-gray-400 italic">Carregando periféricos conectados...</div>
+          } @else if (equipamentoDetalhes.especificacao?.perifericos_conectados) {
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 class="flex-1 text-xs font-semibold uppercase tracking-wider text-pge-thead bg-pge-soft border-l-4 border-pge-thead px-3 py-1.5 rounded-r">
+                  Periféricos Conectados ({{ contagemPerifericosPorGrupo.periferico }})
+                </h3>
+                @if (equipamentoDetalhes.especificacao.perifericos_conectados.length > 0) {
+                  <input type="text"
+                         [(ngModel)]="buscaPerifericoDetalhes"
+                         placeholder="Filtrar nesta aba..."
+                         class="border border-gray-300 rounded-md px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                }
+              </div>
+
+              <!-- Sub-abas para separar Periféricos reais de Rede, Integrados e Drivers do Windows -->
+              <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+                <button type="button"
+                        (click)="abaPerifericoDetalhes = 'periferico'"
+                        class="px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors"
+                        [ngClass]="abaPerifericoDetalhes === 'periferico'
+                          ? 'bg-pge-primary text-white border-pge-primary'
+                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'">
+                  Periféricos ({{ contagemPerifericosPorGrupo.periferico }})
+                </button>
+
+                @if (contagemPerifericosPorGrupo.rede > 0) {
+                  <button type="button"
+                          (click)="abaPerifericoDetalhes = 'rede'"
+                          class="px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors"
+                          [ngClass]="abaPerifericoDetalhes === 'rede'
+                            ? 'bg-amber-600 text-white border-amber-600'
+                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'">
+                    Impressoras / Rede ({{ contagemPerifericosPorGrupo.rede }})
+                  </button>
+                }
+
+                <button type="button"
+                        (click)="abaPerifericoDetalhes = 'integrado'"
+                        class="px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors"
+                        [ngClass]="abaPerifericoDetalhes === 'integrado'
+                          ? 'bg-slate-700 text-white border-slate-700'
+                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'">
+                  Integrados ({{ contagemPerifericosPorGrupo.integrado }})
+                </button>
+
+                <button type="button"
+                        (click)="abaPerifericoDetalhes = 'sistema'"
+                        class="px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors"
+                        [ngClass]="abaPerifericoDetalhes === 'sistema'
+                          ? 'bg-gray-700 text-white border-gray-700'
+                          : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'">
+                  Drivers / Sistema ({{ contagemPerifericosPorGrupo.sistema }})
+                </button>
+              </div>
+
+              @if (perifericosDetalhesFiltrados.length > 0) {
+                <div class="max-h-56 overflow-y-auto border border-gray-200 rounded-md divide-y divide-gray-100 bg-gray-50/70">
+                  @for (per of perifericosDetalhesFiltrados; track $index) {
+                    <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold border shrink-0"
+                              [ngClass]="classeBadgePeriferico(per)">
+                          {{ per.categoria_amigavel || per.categoria }}
+                        </span>
+                        <span class="text-gray-800 font-medium break-words">{{ per.nome }}</span>
+                        @if ((per.quantidade || 1) > 1) {
+                          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            {{ per.quantidade }}x
+                          </span>
+                        }
+                      </div>
+                      @if (per.status) {
+                        <span class="text-[11px] font-mono shrink-0"
+                              [ngClass]="per.status === 'OK' ? 'text-emerald-700' : 'text-amber-700'">
+                          {{ per.status }}
+                        </span>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="text-gray-500 text-xs italic bg-gray-50 border border-gray-200 rounded-md px-3 py-2.5">
+                  @if (buscaPerifericoDetalhes.trim()) {
+                    Nenhum item encontrado para "{{ buscaPerifericoDetalhes }}" nesta aba.
+                  } @else if (abaPerifericoDetalhes === 'periferico') {
+                    Nenhum periférico físico externo ou Bluetooth pareado identificado nesta máquina. Consulte as abas ao lado para dispositivos integrados ou drivers do sistema.
+                  } @else {
+                    Nenhum item registrado nesta categoria.
+                  }
+                </p>
+              }
+            </div>
+          }
+
+          <!-- Softwares Instalados (Exclusivo Admin e Master) -->
+          @if (ehAdminOuMaster) {
+            @if (carregandoDetalhes && !equipamentoDetalhes.especificacao?.softwares_instalados) {
+              <div class="text-xs text-gray-400 italic">Carregando softwares instalados...</div>
+            } @else if (equipamentoDetalhes.especificacao?.softwares_instalados) {
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <h3 class="flex-1 text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r flex items-center gap-2">
+                    <span>Softwares Instalados ({{ equipamentoDetalhes.especificacao.softwares_instalados.length }})</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white/80 text-pge-roseDark border border-pge-rose/30">
+                      Somente Admin
+                    </span>
+                  </h3>
+                  @if (equipamentoDetalhes.especificacao.softwares_instalados.length > 0) {
+                    <input type="text"
+                           [(ngModel)]="buscaSoftwareDetalhes"
+                           placeholder="Buscar software ou fabricante..."
+                           class="border border-gray-300 rounded-md px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                  }
+                </div>
+
+                @if (softwaresDetalhesFiltrados.length > 0) {
+                  <div class="max-h-64 overflow-y-auto border border-gray-200 rounded-md">
+                    <table class="w-full text-left border-collapse text-xs">
+                      <thead class="bg-gray-100 text-gray-600 sticky top-0">
+                        <tr>
+                          <th class="px-3 py-2 font-semibold">Software</th>
+                          <th class="px-3 py-2 font-semibold">Versão</th>
+                          <th class="px-3 py-2 font-semibold">Fabricante</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-gray-100 bg-white">
+                        @for (sw of softwaresDetalhesFiltrados; track $index) {
+                          <tr class="hover:bg-gray-50">
+                            <td class="px-3 py-2 font-medium text-gray-800">{{ sw.nome }}</td>
+                            <td class="px-3 py-2 font-mono text-gray-600 whitespace-nowrap">{{ sw.versao || '—' }}</td>
+                            <td class="px-3 py-2 text-gray-600">{{ sw.fabricante || '—' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else {
+                  <p class="text-gray-500 text-xs italic">Nenhum software encontrado para o filtro aplicado.</p>
+                }
+              </div>
+            }
           }
 
         </div>

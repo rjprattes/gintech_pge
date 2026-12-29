@@ -20,8 +20,27 @@ export class EquipamentoService {
     if (filtros.usuario) params = params.set('usuario', filtros.usuario);
     if (filtros.setor) params = params.set('setor', filtros.setor);
     if (filtros.status) params = params.set('status', filtros.status);
+    if (filtros.aba) params = params.set('aba', filtros.aba);
 
     return this.http.get(`${this.apiUrl}/equipamentos`, { params });
+  }
+
+  obterDetalhes(id: number): Observable<any> {
+    return this.http.get(`${this.apiUrl}/equipamentos/${id}`);
+  }
+
+  listarMonitoresDesktops(pagina: number = 1, limite: number = 15, filtros: any = {}): Observable<any> {
+    let params = new HttpParams()
+      .set('page', pagina)
+      .set('per_page', limite);
+
+    if (filtros.busca) params = params.set('busca', filtros.busca);
+    if (filtros.setor) params = params.set('setor', filtros.setor);
+    if (filtros.qtd_monitores) params = params.set('qtd_monitores', filtros.qtd_monitores);
+    if (filtros.tipo_equipamento) params = params.set('tipo_equipamento', filtros.tipo_equipamento);
+    if (filtros.origem_tela) params = params.set('origem_tela', filtros.origem_tela);
+
+    return this.http.get(`${this.apiUrl}/equipamentos/monitores-desktops`, { params });
   }
 
   buscarRapido(termo: string): Observable<any> {
@@ -55,5 +74,9 @@ export class EquipamentoService {
 
   listarMovimentacoesEquipamento(id: number): Observable<any> {
     return this.http.get(`${this.apiUrl}/equipamentos/${id}/movimentacoes`);
+  }
+
+  definirUsuarioPrincipal(id: number, payload: { acesso_log_id?: number; usuario_login?: string; usuario_nome?: string; usuario_email?: string; usuario_cargo?: string; observacao?: string }): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/equipamentos/${id}/usuario-principal`, payload);
   }
 }

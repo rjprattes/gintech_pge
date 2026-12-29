@@ -55,4 +55,14 @@ class Equipamento extends Model
     {
         return $this->hasMany(EquipamentoMonitor::class);
     }
+
+    public function acessoLogs()
+    {
+        return $this->hasMany(EquipamentoAcessoLog::class);
+    }
+
+    public function monitorLogs()
+    {
+        return $this->hasMany(EquipamentoMonitorLog::class);
+    }
 }

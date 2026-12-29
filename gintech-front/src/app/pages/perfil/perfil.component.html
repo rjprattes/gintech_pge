@@ -353,25 +353,179 @@
             </div>
           }
 
-          @if (!equipamentoDetalhes.categoria || equipamentoDetalhes.categoria === 'computador' || equipamentoDetalhes.monitores?.length) {
+          @if (equipamentoDetalhes.tipo?.toLowerCase() === 'desktop' || equipamentoDetalhes.tipo?.toLowerCase() === 'notebook' || equipamentoDetalhes.monitores?.length) {
             <div>
               <h3 class="text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r mb-2.5">
-                Monitores Conectados ({{ equipamentoDetalhes.monitores?.length || 0 }})
+                Monitores &amp; Telas ({{ equipamentoDetalhes.monitores?.length || 0 }})
               </h3>
               @if (equipamentoDetalhes.monitores?.length) {
                 <div class="space-y-2">
                   @for (mon of equipamentoDetalhes.monitores; track mon.id) {
-                    <div class="bg-gray-50 p-3 rounded-md border border-gray-200 flex justify-between items-center">
-                      <div>
-                        <span class="font-medium text-gray-800">Monitor {{ mon.posicao }}:</span>
-                        {{ mon.fabricante || '' }} {{ mon.modelo || 'Modelo não identificado' }}
+                    <div class="bg-gray-50 p-3 rounded-md border border-gray-200 flex flex-wrap justify-between items-center gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        @if (mon.eh_tela_integrada) {
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                            Tela Integrada
+                          </span>
+                        } @else {
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                            Monitor Externo
+                          </span>
+                        }
+                        <span class="font-medium text-gray-800">
+                          {{ mon.modelo || (mon.eh_tela_integrada ? 'Tela Integrada do Notebook' : 'Modelo não identificado') }}
+                        </span>
+                        @if (mon.fabricante) {
+                          <span class="text-xs text-gray-500">({{ mon.fabricante }})</span>
+                        }
                       </div>
-                      <span class="text-xs font-mono text-gray-500">Serial: {{ mon.numero_serie || '—' }}</span>
+                      <span class="text-xs font-mono text-gray-500">
+                        Serial: {{ mon.numero_serie && mon.numero_serie !== '0' ? mon.numero_serie : '—' }}
+                      </span>
                     </div>
                   }
                 </div>
               } @else {
                 <p class="text-gray-500 text-xs italic">Nenhum monitor identificado via EDID na última coleta.</p>
+              }
+            </div>
+          }
+
+          <!-- Periféricos Conectados (Operador, Admin e Master) -->
+          @if (equipamentoDetalhes.especificacao?.perifericos_conectados) {
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 class="flex-1 text-xs font-semibold uppercase tracking-wider text-pge-thead bg-pge-soft border-l-4 border-pge-thead px-3 py-1.5 rounded-r">
+                  Periféricos Conectados ({{ contagemPerifericosPorGrupo.periferico }})
+                </h3>
+                @if (equipamentoDetalhes.especificacao.perifericos_conectados.length > 0) {
+                  <input type="text"
+                         [(ngModel)]="buscaPerifericoDetalhes"
+                         placeholder="Filtrar nesta aba..."
+                         class="border border-gray-300 rounded-md px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                }
+              </div>
+
+              <!-- Sub-abas para separar Periféricos reais de Rede, Integrados e Drivers do Windows -->
+              <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+                <button type="button"
+                        (click)="abaPerifericoDetalhes = 'periferico'"
+                        class="px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors"
+                        [ngClass]="abaPerifericoDetalhes === 'periferico'
+                          ? 'bg-pge-primary text-white border-pge-primary'
+                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'">
+                  Periféricos ({{ contagemPerifericosPorGrupo.periferico }})
+                </button>
+
+                @if (contagemPerifericosPorGrupo.rede > 0) {
+                  <button type="button"
+                          (click)="abaPerifericoDetalhes = 'rede'"
+                          class="px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors"
+                          [ngClass]="abaPerifericoDetalhes === 'rede'
+                            ? 'bg-amber-600 text-white border-amber-600'
+                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'">
+                    Impressoras / Rede ({{ contagemPerifericosPorGrupo.rede }})
+                  </button>
+                }
+
+                <button type="button"
+                        (click)="abaPerifericoDetalhes = 'integrado'"
+                        class="px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors"
+                        [ngClass]="abaPerifericoDetalhes === 'integrado'
+                          ? 'bg-slate-700 text-white border-slate-700'
+                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'">
+                  Integrados ({{ contagemPerifericosPorGrupo.integrado }})
+                </button>
+
+                <button type="button"
+                        (click)="abaPerifericoDetalhes = 'sistema'"
+                        class="px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors"
+                        [ngClass]="abaPerifericoDetalhes === 'sistema'
+                          ? 'bg-gray-700 text-white border-gray-700'
+                          : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'">
+                  Drivers / Sistema ({{ contagemPerifericosPorGrupo.sistema }})
+                </button>
+              </div>
+
+              @if (perifericosDetalhesFiltrados.length > 0) {
+                <div class="max-h-56 overflow-y-auto border border-gray-200 rounded-md divide-y divide-gray-100 bg-gray-50/70">
+                  @for (per of perifericosDetalhesFiltrados; track $index) {
+                    <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold border shrink-0"
+                              [ngClass]="classeBadgePeriferico(per)">
+                          {{ per.categoria_amigavel || per.categoria }}
+                        </span>
+                        <span class="text-gray-800 font-medium break-words">{{ per.nome }}</span>
+                        @if ((per.quantidade || 1) > 1) {
+                          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            {{ per.quantidade }}x
+                          </span>
+                        }
+                      </div>
+                      @if (per.status) {
+                        <span class="text-[11px] font-mono shrink-0"
+                              [ngClass]="per.status === 'OK' ? 'text-emerald-700' : 'text-amber-700'">
+                          {{ per.status }}
+                        </span>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="text-gray-500 text-xs italic bg-gray-50 border border-gray-200 rounded-md px-3 py-2.5">
+                  @if (buscaPerifericoDetalhes.trim()) {
+                    Nenhum item encontrado para "{{ buscaPerifericoDetalhes }}" nesta aba.
+                  } @else if (abaPerifericoDetalhes === 'periferico') {
+                    Nenhum periférico físico externo ou Bluetooth pareado identificado nesta máquina. Consulte as abas ao lado para dispositivos integrados ou drivers do sistema.
+                  } @else {
+                    Nenhum item registrado nesta categoria.
+                  }
+                </p>
+              }
+            </div>
+          }
+
+          <!-- Softwares Instalados (Exclusivo Admin e Master) -->
+          @if (ehAdminOuMaster && equipamentoDetalhes.especificacao?.softwares_instalados) {
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="flex-1 text-xs font-semibold uppercase tracking-wider text-pge-roseDark bg-pge-roseSoft border-l-4 border-pge-rose px-3 py-1.5 rounded-r flex items-center gap-2">
+                  <span>Softwares Instalados ({{ equipamentoDetalhes.especificacao.softwares_instalados.length }})</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white/80 text-pge-roseDark border border-pge-rose/30">
+                    Somente Admin
+                  </span>
+                </h3>
+                @if (equipamentoDetalhes.especificacao.softwares_instalados.length > 0) {
+                  <input type="text"
+                         [(ngModel)]="buscaSoftwareDetalhes"
+                         placeholder="Buscar software ou fabricante..."
+                         class="border border-gray-300 rounded-md px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-pge-primary">
+                }
+              </div>
+              @if (softwaresDetalhesFiltrados.length > 0) {
+                <div class="max-h-64 overflow-y-auto border border-gray-200 rounded-md">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-gray-100 text-gray-600 sticky top-0">
+                      <tr>
+                        <th class="px-3 py-2 font-semibold">Software</th>
+                        <th class="px-3 py-2 font-semibold">Versão</th>
+                        <th class="px-3 py-2 font-semibold">Fabricante</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 bg-white">
+                      @for (sw of softwaresDetalhesFiltrados; track $index) {
+                        <tr class="hover:bg-gray-50">
+                          <td class="px-3 py-2 font-medium text-gray-800">{{ sw.nome }}</td>
+                          <td class="px-3 py-2 font-mono text-gray-600 whitespace-nowrap">{{ sw.versao || '—' }}</td>
+                          <td class="px-3 py-2 text-gray-600">{{ sw.fabricante || '—' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="text-gray-500 text-xs italic">Nenhum software encontrado para o filtro aplicado.</p>
               }
             </div>
           }

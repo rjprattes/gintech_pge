@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Equipamento;
 use App\Models\EquipamentoEspecificacao;
+use App\Models\EquipamentoMonitor;
 use App\Models\Movimentacao;
 use App\Models\TipoMovimentacao;
 use Illuminate\Http\Request;
@@ -72,23 +73,41 @@ class EquipamentoController extends Controller
     }
 
     /**
-     * Oculta campos sensíveis de rede (IP da máquina) quando o usuário não for Master (Nível 100).
+     * Aplica restrições de visibilidade por nível de acesso e opcionalmente oculta listas pesadas na listagem.
+     * - endereco_ip / ip_rede: exclusivo Master (Nível 100)
+     * - softwares_instalados: exclusivo Admin (99) e Master (100)
+     * - perifericos_conectados: Operador, Admin e Master (carregado sob demanda em show())
      */
-    private function ocultarCamposRestritos(Request $request, $equipamentos): void
+    private function ocultarCamposRestritos(Request $request, $equipamentos, bool $ocultarListasPesadas = false): void
     {
-        if ($request->user()?->isMaster()) {
-            return;
-        }
+        $ehMaster = (bool) $request->user()?->isMaster();
+        $ehAdminOuSuperior = (bool) $request->user()?->isAdminOuSuperior();
 
         $lista = $equipamentos instanceof Equipamento ? [$equipamentos] : $equipamentos;
         foreach ($lista as $eq) {
-            if ($eq instanceof Equipamento) {
-                $eq->especificacao?->makeHidden(['endereco_ip']);
-                if (is_array($eq->detalhes_almoxarifado) && array_key_exists('ip_rede', $eq->detalhes_almoxarifado)) {
-                    $detalhes = $eq->detalhes_almoxarifado;
-                    unset($detalhes['ip_rede']);
-                    $eq->setAttribute('detalhes_almoxarifado', empty($detalhes) ? null : $detalhes);
-                }
+            if (!($eq instanceof Equipamento)) {
+                continue;
+            }
+
+            $camposOcultosEsp = [];
+            if (!$ehMaster) {
+                $camposOcultosEsp[] = 'endereco_ip';
+            }
+            if (!$ehAdminOuSuperior || $ocultarListasPesadas) {
+                $camposOcultosEsp[] = 'softwares_instalados';
+            }
+            if ($ocultarListasPesadas) {
+                $camposOcultosEsp[] = 'perifericos_conectados';
+            }
+
+            if (!empty($camposOcultosEsp)) {
+                $eq->especificacao?->makeHidden($camposOcultosEsp);
+            }
+
+            if (!$ehMaster && is_array($eq->detalhes_almoxarifado) && array_key_exists('ip_rede', $eq->detalhes_almoxarifado)) {
+                $detalhes = $eq->detalhes_almoxarifado;
+                unset($detalhes['ip_rede']);
+                $eq->setAttribute('detalhes_almoxarifado', empty($detalhes) ? null : $detalhes);
             }
         }
     }
@@ -141,6 +160,27 @@ class EquipamentoController extends Controller
             $query->where('categoria', $request->categoria);
         }
 
+        // Filtro por Aba (todos | computadores | perifericos)
+        $aba = strtolower(trim((string) $request->query('aba', 'todos')));
+        $tiposComputador = ['Desktop', 'Notebook', 'Computador', 'Mini PC', 'Workstation', 'All-in-One', 'Servidor', 'Máquina Virtual'];
+        if ($aba === 'computadores') {
+            $query->where(function ($q) use ($tiposComputador) {
+                $q->where('categoria', 'computador')
+                  ->orWhere(function ($sub) use ($tiposComputador) {
+                      $sub->whereNull('categoria')
+                          ->whereIn('tipo', $tiposComputador);
+                  });
+            });
+        } elseif ($aba === 'perifericos') {
+            $query->where(function ($q) use ($tiposComputador) {
+                $q->whereIn('categoria', ['periferico', 'rede_impressao', 'monitor', 'outro'])
+                  ->orWhere(function ($sub) use ($tiposComputador) {
+                      $sub->whereNull('categoria')
+                          ->whereNotIn('tipo', $tiposComputador);
+                  });
+            });
+        }
+
         // Filtro por Servidor / Usuário vinculado (nome, login ou e-mail)
         if ($request->filled('usuario')) {
             $termoUsuario = $request->usuario;
@@ -162,15 +202,30 @@ class EquipamentoController extends Controller
         }
 
         $paginacao = $query->orderBy('id', 'desc')->paginate($perPage);
-        $this->ocultarCamposRestritos($request, $paginacao->items());
+        $this->ocultarCamposRestritos($request, $paginacao->items(), true);
 
-        // Totais globais para a Dashboard Lateral
+        // Totais globais para a Dashboard Lateral e Abas de Categoria
         $totalGeral = Equipamento::count();
         $totalAtivos = Equipamento::where('status', 'Ativo')->count();
         $totalManutencao = Equipamento::where('status', 'Em Manutenção')->count();
         $totalTransferidos = Equipamento::where('status', 'Transferido')->count();
         $totalEstoque = Equipamento::where('status', 'Em Estoque')->count();
         $totalInativos = Equipamento::where('status', 'Inativo')->count();
+
+        $totalComputadores = Equipamento::where(function ($q) use ($tiposComputador) {
+            $q->where('categoria', 'computador')
+              ->orWhere(function ($sub) use ($tiposComputador) {
+                  $sub->whereNull('categoria')->whereIn('tipo', $tiposComputador);
+              });
+        })->count();
+
+        $totalPerifericosAlmox = max(0, $totalGeral - $totalComputadores);
+
+        $totalMonitoresExternos = EquipamentoMonitor::where('eh_tela_integrada', false)
+            ->whereHas('equipamento', function ($q) {
+                $q->whereRaw('LOWER(tipo) IN (?, ?)', ['desktop', 'notebook']);
+            })
+            ->count();
 
         // Tipos distintos cadastrados na base para popular o seletor de filtro
         $tiposDisponiveis = Equipamento::query()
@@ -183,6 +238,12 @@ class EquipamentoController extends Controller
         return response()->json([
             'paginacao' => $paginacao,
             'tipos' => $tiposDisponiveis,
+            'contagens_abas' => [
+                'todos'              => $totalGeral,
+                'computadores'       => $totalComputadores,
+                'monitores_desktops' => $totalMonitoresExternos,
+                'perifericos'        => $totalPerifericosAlmox,
+            ],
             'resumo' => [
                 'total'        => $totalGeral,
                 'ativos'       => $totalAtivos,
@@ -191,6 +252,183 @@ class EquipamentoController extends Controller
                 'estoque'      => $totalEstoque,
                 'inativos'     => $totalInativos,
             ]
+        ], 200);
+    }
+
+    // 1.5. LISTAR MONITORES CONECTADOS (DESKTOPS E NOTEBOOKS, SEPARANDO EXTERNOS VS TELA INTEGRADA)
+    public function monitoresDesktops(Request $request)
+    {
+        $perPage = max(5, min(100, (int) $request->query('per_page', 15)));
+        $busca = trim((string) $request->query('busca', ''));
+        $setorFiltro = trim((string) $request->query('setor', ''));
+        $qtdFiltro = trim((string) $request->query('qtd_monitores', ''));
+        $tipoEquipamento = strtolower(trim((string) $request->query('tipo_equipamento', 'todos')));
+        $origemTela = strtolower(trim((string) $request->query('origem_tela', 'externos')));
+
+        if (!in_array($tipoEquipamento, ['todos', 'desktop', 'notebook'], true)) {
+            $tipoEquipamento = 'todos';
+        }
+        if (!in_array($origemTela, ['externos', 'integrada', 'todos'], true)) {
+            $origemTela = 'externos';
+        }
+
+        // Calcula contagens globais de Desktops e Notebooks (separando externos de telas integradas)
+        $maquinas = Equipamento::withCount([
+            'monitores as monitores_externos_count' => fn ($q) => $q->where('eh_tela_integrada', false),
+            'monitores as telas_integradas_count'   => fn ($q) => $q->where('eh_tela_integrada', true),
+        ])
+            ->whereRaw('LOWER(tipo) IN (?, ?)', ['desktop', 'notebook'])
+            ->get(['id', 'tipo', 'setor']);
+
+        $externosPorMaquina = [];
+        $totaisPorMaquina = [];
+        $setoresSet = [];
+        $resumo = [
+            'total_monitores'              => 0,
+            'monitores_desktops'           => 0,
+            'monitores_notebooks_externos' => 0,
+            'telas_integradas_notebooks'   => 0,
+            'total_desktops'               => 0,
+            'desktops_com_1'               => 0,
+            'desktops_com_2'               => 0,
+            'desktops_com_3_mais'          => 0,
+            'desktops_sem_monitor'         => 0,
+            'total_notebooks'              => 0,
+            'notebooks_com_externo'        => 0,
+        ];
+
+        foreach ($maquinas as $m) {
+            $ext = (int) $m->monitores_externos_count;
+            $int = (int) $m->telas_integradas_count;
+            $externosPorMaquina[$m->id] = $ext;
+            $totaisPorMaquina[$m->id] = $ext + $int;
+            $ehDesktop = strtolower((string) $m->tipo) === 'desktop';
+
+            $resumo['total_monitores'] += $ext;
+
+            if ($ehDesktop) {
+                $resumo['total_desktops']++;
+                $resumo['monitores_desktops'] += $ext;
+                if ($ext === 0) {
+                    $resumo['desktops_sem_monitor']++;
+                } elseif ($ext === 1) {
+                    $resumo['desktops_com_1']++;
+                } elseif ($ext === 2) {
+                    $resumo['desktops_com_2']++;
+                } else {
+                    $resumo['desktops_com_3_mais']++;
+                }
+            } else {
+                $resumo['total_notebooks']++;
+                $resumo['monitores_notebooks_externos'] += $ext;
+                $resumo['telas_integradas_notebooks'] += $int;
+                if ($ext > 0) {
+                    $resumo['notebooks_com_externo']++;
+                }
+            }
+
+            if ($m->setor && ($ext > 0 || $int > 0)) {
+                $setoresSet[trim($m->setor)] = true;
+            }
+        }
+
+        $query = EquipamentoMonitor::with(['equipamento.especificacao'])
+            ->whereHas('equipamento', function ($q) use ($setorFiltro, $tipoEquipamento) {
+                if ($tipoEquipamento === 'desktop') {
+                    $q->whereRaw('LOWER(tipo) = ?', ['desktop']);
+                } elseif ($tipoEquipamento === 'notebook') {
+                    $q->whereRaw('LOWER(tipo) = ?', ['notebook']);
+                } else {
+                    $q->whereRaw('LOWER(tipo) IN (?, ?)', ['desktop', 'notebook']);
+                }
+
+                if ($setorFiltro !== '') {
+                    $q->where('setor', $setorFiltro);
+                }
+            });
+
+        if ($origemTela === 'externos') {
+            $query->where('eh_tela_integrada', false);
+        } elseif ($origemTela === 'integrada') {
+            $query->where('eh_tela_integrada', true);
+        }
+
+        if ($qtdFiltro !== '') {
+            $idsFiltrados = [];
+            foreach ($externosPorMaquina as $eqId => $qtd) {
+                if ($qtdFiltro === '1' && $qtd === 1) {
+                    $idsFiltrados[] = $eqId;
+                } elseif ($qtdFiltro === '2' && $qtd === 2) {
+                    $idsFiltrados[] = $eqId;
+                } elseif ($qtdFiltro === '3+' && $qtd >= 3) {
+                    $idsFiltrados[] = $eqId;
+                }
+            }
+            $query->whereIn('equipamento_id', empty($idsFiltrados) ? [0] : $idsFiltrados);
+        }
+
+        if ($busca !== '') {
+            $query->where(function ($q) use ($busca) {
+                $q->where('fabricante', 'like', "%{$busca}%")
+                  ->orWhere('modelo', 'like', "%{$busca}%")
+                  ->orWhere('numero_serie', 'like', "%{$busca}%")
+                  ->orWhereHas('equipamento', function ($eq) use ($busca) {
+                      $eq->where('hostname', 'like', "%{$busca}%")
+                         ->orWhere('nome', 'like', "%{$busca}%")
+                         ->orWhere('numero_patrimonio', 'like', "%{$busca}%")
+                         ->orWhere('setor', 'like', "%{$busca}%")
+                         ->orWhereHas('especificacao', function ($esp) use ($busca) {
+                             $esp->where('usuario_nome', 'like', "%{$busca}%")
+                                 ->orWhere('usuario_login', 'like', "%{$busca}%");
+                         });
+                  });
+            });
+        }
+
+        $paginacao = $query
+            ->orderBy('eh_tela_integrada', 'asc')
+            ->orderBy('equipamento_id', 'desc')
+            ->orderBy('posicao', 'asc')
+            ->paginate($perPage);
+
+        $itensFormatados = $paginacao->getCollection()->map(function (EquipamentoMonitor $mon) use ($externosPorMaquina, $totaisPorMaquina) {
+            $eq = $mon->equipamento;
+            return [
+                'id'                      => $mon->id,
+                'posicao'                 => $mon->posicao,
+                'eh_tela_integrada'       => (bool) $mon->eh_tela_integrada,
+                'fabricante'              => $mon->fabricante,
+                'modelo'                  => $mon->modelo,
+                'numero_serie'            => $mon->numero_serie,
+                'total_monitores_desktop' => $externosPorMaquina[$mon->equipamento_id] ?? 0,
+                'total_telas_maquina'     => $totaisPorMaquina[$mon->equipamento_id] ?? 1,
+                'desktop'                 => $eq ? [
+                    'id'                => $eq->id,
+                    'hostname'          => $eq->hostname,
+                    'nome'              => $eq->nome,
+                    'tipo'              => $eq->tipo,
+                    'numero_patrimonio' => $eq->numero_patrimonio,
+                    'setor'             => $eq->setor,
+                    'status'            => $eq->status,
+                    'usuario_nome'      => $eq->especificacao?->usuario_nome,
+                    'usuario_login'     => $eq->especificacao?->usuario_login,
+                ] : null,
+            ];
+        })->values();
+
+        $setores = array_keys($setoresSet);
+        sort($setores, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return response()->json([
+            'resumo'    => $resumo,
+            'setores'   => $setores,
+            'paginacao' => [
+                'data'         => $itensFormatados,
+                'current_page' => $paginacao->currentPage(),
+                'last_page'    => $paginacao->lastPage(),
+                'per_page'     => $paginacao->perPage(),
+                'total'        => $paginacao->total(),
+            ],
         ], 200);
     }
 

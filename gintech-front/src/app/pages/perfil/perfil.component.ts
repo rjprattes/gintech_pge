@@ -31,6 +31,9 @@ export class PerfilComponent implements OnInit {
   // Modal de detalhes técnicos de uma máquina vinculada
   mostrarModalDetalhes = false;
   equipamentoDetalhes: any = null;
+  abaPerifericoDetalhes: 'periferico' | 'rede' | 'integrado' | 'sistema' = 'periferico';
+  buscaPerifericoDetalhes = '';
+  buscaSoftwareDetalhes = '';
 
   ngOnInit() {
     this.carregarPerfil();
@@ -119,12 +122,79 @@ export class PerfilComponent implements OnInit {
 
   abrirDetalhes(item: any) {
     this.equipamentoDetalhes = item;
+    this.abaPerifericoDetalhes = 'periferico';
+    this.buscaPerifericoDetalhes = '';
+    this.buscaSoftwareDetalhes = '';
     this.mostrarModalDetalhes = true;
   }
 
   fecharDetalhes() {
     this.mostrarModalDetalhes = false;
     this.equipamentoDetalhes = null;
+    this.abaPerifericoDetalhes = 'periferico';
+    this.buscaPerifericoDetalhes = '';
+    this.buscaSoftwareDetalhes = '';
+  }
+
+  get ehAdminOuMaster(): boolean {
+    return this.perfil?.nivel_acesso === 'admin' || this.perfil?.nivel_acesso === 'superadmin';
+  }
+
+  get contagemPerifericosPorGrupo(): { periferico: number; rede: number; integrado: number; sistema: number } {
+    const lista = this.equipamentoDetalhes?.especificacao?.perifericos_conectados || [];
+    const cont = { periferico: 0, rede: 0, integrado: 0, sistema: 0 };
+    for (const p of lista) {
+      const g = (p.grupo || 'periferico') as keyof typeof cont;
+      if (g in cont) {
+        cont[g]++;
+      } else {
+        cont.periferico++;
+      }
+    }
+    return cont;
+  }
+
+  get perifericosDetalhesFiltrados(): any[] {
+    const lista = this.equipamentoDetalhes?.especificacao?.perifericos_conectados || [];
+    const termo = this.buscaPerifericoDetalhes.trim().toLowerCase();
+    return lista.filter((p: any) => {
+      const grupo = p.grupo || 'periferico';
+      if (grupo !== this.abaPerifericoDetalhes) return false;
+      if (!termo) return true;
+      return `${p.categoria_amigavel || ''} ${p.categoria || ''} ${p.nome || ''} ${p.status || ''}`
+        .toLowerCase()
+        .includes(termo);
+    });
+  }
+
+  classeBadgePeriferico(per: any): string {
+    const grupo = per?.grupo || 'periferico';
+    const cat = (per?.categoria_amigavel || '').toLowerCase();
+    if (grupo === 'rede') {
+      return 'bg-amber-50 border-amber-200 text-amber-800';
+    }
+    if (grupo === 'integrado') {
+      return 'bg-slate-100 border-slate-200 text-slate-700';
+    }
+    if (grupo === 'sistema') {
+      return 'bg-gray-100 border-gray-200 text-gray-500';
+    }
+    if (cat.includes('bluetooth')) {
+      return 'bg-sky-50 border-sky-200 text-sky-800';
+    }
+    if (cat.includes('token') || cat.includes('biom')) {
+      return 'bg-indigo-50 border-indigo-200 text-indigo-800';
+    }
+    return 'bg-emerald-50 border-emerald-200 text-emerald-800';
+  }
+
+  get softwaresDetalhesFiltrados(): any[] {
+    const lista = this.equipamentoDetalhes?.especificacao?.softwares_instalados || [];
+    const termo = this.buscaSoftwareDetalhes.trim().toLowerCase();
+    if (!termo) return lista;
+    return lista.filter((s: any) =>
+      `${s.nome || ''} ${s.versao || ''} ${s.fabricante || ''}`.toLowerCase().includes(termo)
+    );
   }
 
   itensDetalhesAlmoxarifado(detalhes: Record<string, any> | null | undefined): { rotulo: string; valor: string }[] {

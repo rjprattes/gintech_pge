@@ -1,6 +1,7 @@
 import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EquipamentoService } from '../../services/equipamento.service';
 
 type TipoMovimentacaoForm = 'transferencia' | 'manutencao' | 'retorno' | 'baixa';
@@ -20,6 +21,8 @@ interface SolicitanteDetalhado {
 })
 export class EquipamentosComponent implements OnInit {
   private equipamentoService = inject(EquipamentoService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   equipamentos: any[] = [];
   totalAtivos = 0;
@@ -91,7 +94,55 @@ export class EquipamentosComponent implements OnInit {
 
   // Modal de Especificações Técnicas
   mostrarModalDetalhes = false;
+  carregandoDetalhes = false;
   equipamentoDetalhes: any = null;
+  abaPerifericoDetalhes: 'periferico' | 'rede' | 'integrado' | 'sistema' = 'periferico';
+  buscaPerifericoDetalhes = '';
+  buscaSoftwareDetalhes = '';
+
+  // Abas de Categoria da Tela de Equipamentos
+  abaCategoria: 'todos' | 'computadores' | 'monitores_desktops' | 'perifericos' = 'todos';
+  contagensAbas = {
+    todos: 0,
+    computadores: 0,
+    monitores_desktops: 0,
+    perifericos: 0
+  };
+
+  // Aba Monitores (exclusivo Desktops)
+  carregandoMonitores = false;
+  monitoresDesktops: any[] = [];
+  paginaMonitores = 1;
+  itensPorPaginaMonitores = 15;
+  totalPaginasMonitores = 1;
+  totalRegistrosMonitores = 0;
+  setoresMonitores: string[] = [];
+  resumoMonitores = {
+    total_monitores: 0,
+    monitores_desktops: 0,
+    monitores_notebooks_externos: 0,
+    telas_integradas_notebooks: 0,
+    total_desktops: 0,
+    desktops_com_1: 0,
+    desktops_com_2: 0,
+    desktops_com_3_mais: 0,
+    desktops_sem_monitor: 0,
+    total_notebooks: 0,
+    notebooks_com_externo: 0
+  };
+  filtrosMonitores: {
+    busca: string;
+    setor: string;
+    qtd_monitores: string;
+    tipo_equipamento: 'todos' | 'desktop' | 'notebook';
+    origem_tela: 'externos' | 'integrada' | 'todos';
+  } = {
+    busca: '',
+    setor: '',
+    qtd_monitores: '',
+    tipo_equipamento: 'todos',
+    origem_tela: 'externos'
+  };
 
   // Modal de Registrar Movimentação
   mostrarModalMovimentacao = false;
@@ -142,10 +193,19 @@ export class EquipamentosComponent implements OnInit {
     quantidade: 1
   };
 
-  // Modal de Histórico de Movimentações (Logs do Equipamento)
+  // Modal de Histórico / Logs da Máquina (Acessos, Monitores e Movimentações)
   mostrarModalHistorico = false;
   carregandoHistorico = false;
+  salvandoUsuarioPrincipal = false;
+  erroHistorico = '';
+  sucessoHistorico = '';
+  abaHistorico: 'acessos' | 'monitores' | 'movimentacoes' = 'acessos';
   equipamentoHistorico: any = null;
+  usuarioPrincipalHistorico: any = null;
+  ultimoAcessoHistorico: any = null;
+  historicoAcessos: any[] = [];
+  historicoMonitores: any[] = [];
+  monitoresAtuaisHistorico: any[] = [];
   historicoMovimentacoes: any[] = [];
 
   // Menu Dropdown de Ações (3 pontos)
@@ -184,6 +244,22 @@ export class EquipamentosComponent implements OnInit {
 
     this.carregarDados();
     this.carregarOpcoesMovimentacao();
+
+    // Abertura direta do modal de Histórico a partir de uma Notificação Admin
+    this.route.queryParams.subscribe((params) => {
+      const idHistorico = Number(params['abrir_historico']);
+      if (idHistorico > 0 && this.ehAdminOuMaster) {
+        const abaParam = params['aba_historico'];
+        const aba: 'acessos' | 'monitores' | 'movimentacoes' =
+          abaParam === 'monitores' || abaParam === 'movimentacoes' ? abaParam : 'acessos';
+        this.abrirHistorico({ id: idHistorico }, aba);
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: {},
+          replaceUrl: true
+        });
+      }
+    });
   }
 
   alternarPainelResumo() {
@@ -191,12 +267,21 @@ export class EquipamentosComponent implements OnInit {
   }
 
   carregarDados() {
-    this.equipamentoService.listar(this.paginaAtual, this.itensPorPagina, this.filtros).subscribe({
+    const filtrosComAba = {
+      ...this.filtros,
+      aba: this.abaCategoria === 'monitores_desktops' ? 'todos' : this.abaCategoria
+    };
+
+    this.equipamentoService.listar(this.paginaAtual, this.itensPorPagina, filtrosComAba).subscribe({
       next: (resposta) => {
         this.equipamentos = resposta.paginacao.data;
         this.paginaAtual = resposta.paginacao.current_page;
         this.totalPaginas = resposta.paginacao.last_page;
         this.tiposDisponiveis = resposta.tipos || [];
+
+        if (resposta.contagens_abas) {
+          this.contagensAbas = resposta.contagens_abas;
+        }
 
         this.totalGeral = resposta.resumo.total;
         this.totalAtivos = resposta.resumo.ativos;
@@ -206,6 +291,105 @@ export class EquipamentosComponent implements OnInit {
         this.totalInativos =
           resposta.resumo.inativos ??
           Math.max(0, this.totalGeral - this.totalAtivos - this.totalManutencao - this.totalTransferidos - this.totalEstoque);
+      }
+    });
+  }
+
+  trocarAbaCategoria(aba: 'todos' | 'computadores' | 'monitores_desktops' | 'perifericos') {
+    if (this.abaCategoria === aba) {
+      return;
+    }
+    this.abaCategoria = aba;
+    this.fecharMenuAcoes();
+
+    if (aba === 'monitores_desktops') {
+      this.paginaMonitores = 1;
+      this.carregarMonitoresDesktops();
+    } else {
+      this.paginaAtual = 1;
+      this.carregarDados();
+    }
+  }
+
+  carregarMonitoresDesktops() {
+    this.carregandoMonitores = true;
+    this.equipamentoService
+      .listarMonitoresDesktops(this.paginaMonitores, this.itensPorPaginaMonitores, this.filtrosMonitores)
+      .subscribe({
+        next: (res) => {
+          const pag = res.paginacao;
+          this.monitoresDesktops = pag?.data || [];
+          this.paginaMonitores = pag?.current_page || 1;
+          this.totalPaginasMonitores = pag?.last_page || 1;
+          this.totalRegistrosMonitores = pag?.total || 0;
+          this.setoresMonitores = res.setores || [];
+          if (res.resumo) {
+            this.resumoMonitores = res.resumo;
+            this.contagensAbas.monitores_desktops = res.resumo.total_monitores ?? this.contagensAbas.monitores_desktops;
+          }
+          this.carregandoMonitores = false;
+        },
+        error: () => {
+          this.carregandoMonitores = false;
+        }
+      });
+  }
+
+  aplicarFiltrosMonitores() {
+    this.paginaMonitores = 1;
+    this.carregarMonitoresDesktops();
+  }
+
+  limparFiltrosMonitores() {
+    this.filtrosMonitores = {
+      busca: '',
+      setor: '',
+      qtd_monitores: '',
+      tipo_equipamento: 'todos',
+      origem_tela: 'externos'
+    };
+    this.aplicarFiltrosMonitores();
+  }
+
+  filtrarQtdMonitoresCard(qtd: string) {
+    this.filtrosMonitores.qtd_monitores = this.filtrosMonitores.qtd_monitores === qtd ? '' : qtd;
+    this.aplicarFiltrosMonitores();
+  }
+
+  filtrarCardMonitores(tipo: 'todos' | 'desktop' | 'notebook', origem: 'externos' | 'integrada' | 'todos', qtd: string = '') {
+    this.filtrosMonitores.tipo_equipamento = tipo;
+    this.filtrosMonitores.origem_tela = origem;
+    this.filtrosMonitores.qtd_monitores = qtd;
+    this.aplicarFiltrosMonitores();
+  }
+
+  contarMonitoresExternos(item: any): number {
+    const lista = item?.monitores || [];
+    return lista.filter((m: any) => !m.eh_tela_integrada).length;
+  }
+
+  mudarPaginaMonitores(novaPagina: number) {
+    if (novaPagina >= 1 && novaPagina <= this.totalPaginasMonitores) {
+      this.paginaMonitores = novaPagina;
+      this.carregarMonitoresDesktops();
+    }
+  }
+
+  abrirDetalhesDesktopPorId(desktopId: number) {
+    if (!desktopId) return;
+    this.equipamentoDetalhes = { id: desktopId, nome: 'Carregando...', tipo: 'Desktop' };
+    this.buscaPerifericoDetalhes = '';
+    this.buscaSoftwareDetalhes = '';
+    this.mostrarModalDetalhes = true;
+    this.carregandoDetalhes = true;
+
+    this.equipamentoService.obterDetalhes(desktopId).subscribe({
+      next: (detalhado) => {
+        this.equipamentoDetalhes = detalhado;
+        this.carregandoDetalhes = false;
+      },
+      error: () => {
+        this.carregandoDetalhes = false;
       }
     });
   }
@@ -485,12 +669,93 @@ export class EquipamentosComponent implements OnInit {
 
   abrirDetalhes(item: any) {
     this.equipamentoDetalhes = item;
+    this.abaPerifericoDetalhes = 'periferico';
+    this.buscaPerifericoDetalhes = '';
+    this.buscaSoftwareDetalhes = '';
     this.mostrarModalDetalhes = true;
+    this.carregandoDetalhes = true;
+
+    if (item?.id) {
+      this.equipamentoService.obterDetalhes(item.id).subscribe({
+        next: (detalhado) => {
+          if (this.mostrarModalDetalhes && this.equipamentoDetalhes?.id === item.id) {
+            this.equipamentoDetalhes = detalhado;
+          }
+          this.carregandoDetalhes = false;
+        },
+        error: () => {
+          this.carregandoDetalhes = false;
+        }
+      });
+    } else {
+      this.carregandoDetalhes = false;
+    }
   }
 
   fecharDetalhes() {
     this.mostrarModalDetalhes = false;
     this.equipamentoDetalhes = null;
+    this.carregandoDetalhes = false;
+    this.abaPerifericoDetalhes = 'periferico';
+    this.buscaPerifericoDetalhes = '';
+    this.buscaSoftwareDetalhes = '';
+  }
+
+  get contagemPerifericosPorGrupo(): { periferico: number; rede: number; integrado: number; sistema: number } {
+    const lista = this.equipamentoDetalhes?.especificacao?.perifericos_conectados || [];
+    const cont = { periferico: 0, rede: 0, integrado: 0, sistema: 0 };
+    for (const p of lista) {
+      const g = (p.grupo || 'periferico') as keyof typeof cont;
+      if (g in cont) {
+        cont[g]++;
+      } else {
+        cont.periferico++;
+      }
+    }
+    return cont;
+  }
+
+  get perifericosDetalhesFiltrados(): any[] {
+    const lista = this.equipamentoDetalhes?.especificacao?.perifericos_conectados || [];
+    const termo = this.buscaPerifericoDetalhes.trim().toLowerCase();
+    return lista.filter((p: any) => {
+      const grupo = p.grupo || 'periferico';
+      if (grupo !== this.abaPerifericoDetalhes) return false;
+      if (!termo) return true;
+      return `${p.categoria_amigavel || ''} ${p.categoria || ''} ${p.nome || ''} ${p.status || ''}`
+        .toLowerCase()
+        .includes(termo);
+    });
+  }
+
+  classeBadgePeriferico(per: any): string {
+    const grupo = per?.grupo || 'periferico';
+    const cat = (per?.categoria_amigavel || '').toLowerCase();
+    if (grupo === 'rede') {
+      return 'bg-amber-50 border-amber-200 text-amber-800';
+    }
+    if (grupo === 'integrado') {
+      return 'bg-slate-100 border-slate-200 text-slate-700';
+    }
+    if (grupo === 'sistema') {
+      return 'bg-gray-100 border-gray-200 text-gray-500';
+    }
+    if (cat.includes('bluetooth')) {
+      return 'bg-sky-50 border-sky-200 text-sky-800';
+    }
+    if (cat.includes('token') || cat.includes('biom')) {
+      return 'bg-indigo-50 border-indigo-200 text-indigo-800';
+    }
+    return 'bg-emerald-50 border-emerald-200 text-emerald-800';
+  }
+
+  get softwaresDetalhesFiltrados(): any[] {
+    const lista = this.equipamentoDetalhes?.especificacao?.softwares_instalados || [];
+    const termo = this.buscaSoftwareDetalhes.trim().toLowerCase();
+    if (!termo) return lista;
+    return lista.filter((s: any) =>
+      `${s.nome || ''} ${s.versao || ''} ${s.fabricante || ''}`.toLowerCase().includes(termo)
+    );
   }
 
   salvar() {
@@ -776,18 +1041,35 @@ export class EquipamentosComponent implements OnInit {
 
   // --- HISTÓRICO / LOGS POR EQUIPAMENTO ---
 
-  abrirHistorico(item: any) {
+  abrirHistorico(item: any, abaInicial: 'acessos' | 'monitores' | 'movimentacoes' = 'acessos') {
     this.equipamentoHistorico = item;
+    this.abaHistorico = abaInicial;
+    this.erroHistorico = '';
+    this.sucessoHistorico = '';
+    this.usuarioPrincipalHistorico = null;
+    this.ultimoAcessoHistorico = null;
+    this.historicoAcessos = [];
+    this.historicoMonitores = [];
+    this.monitoresAtuaisHistorico = [];
     this.historicoMovimentacoes = [];
     this.mostrarModalHistorico = true;
     this.carregandoHistorico = true;
 
     this.equipamentoService.listarMovimentacoesEquipamento(item.id).subscribe({
       next: (res) => {
+        if (res.equipamento) {
+          this.equipamentoHistorico = res.equipamento;
+        }
+        this.usuarioPrincipalHistorico = res.usuario_principal || null;
+        this.ultimoAcessoHistorico = res.ultimo_acesso || null;
+        this.historicoAcessos = res.acesso_logs || [];
+        this.historicoMonitores = res.monitor_logs || [];
+        this.monitoresAtuaisHistorico = res.monitores_atuais || [];
         this.historicoMovimentacoes = res.movimentacoes || [];
         this.carregandoHistorico = false;
       },
       error: () => {
+        this.erroHistorico = 'Não foi possível carregar o histórico desta máquina.';
         this.carregandoHistorico = false;
       }
     });
@@ -796,7 +1078,65 @@ export class EquipamentosComponent implements OnInit {
   fecharHistorico() {
     this.mostrarModalHistorico = false;
     this.equipamentoHistorico = null;
+    this.usuarioPrincipalHistorico = null;
+    this.ultimoAcessoHistorico = null;
+    this.historicoAcessos = [];
+    this.historicoMonitores = [];
+    this.monitoresAtuaisHistorico = [];
     this.historicoMovimentacoes = [];
+    this.erroHistorico = '';
+    this.sucessoHistorico = '';
+  }
+
+  ehMesmoUsuarioPrincipalHistorico(log: any): boolean {
+    const p = this.usuarioPrincipalHistorico;
+    if (!p || !log) return false;
+    const pLogin = (p.login || '').trim().toLowerCase();
+    const lLogin = (log.usuario_login || '').trim().toLowerCase();
+    if (pLogin && lLogin) return pLogin === lLogin;
+
+    const pEmail = (p.email || '').trim().toLowerCase();
+    const lEmail = (log.usuario_email || '').trim().toLowerCase();
+    if (pEmail && lEmail) return pEmail === lEmail;
+
+    const pNome = (p.nome || '').trim().toLowerCase();
+    const lNome = (log.usuario_nome || '').trim().toLowerCase();
+    return !!pNome && !!lNome && pNome === lNome;
+  }
+
+  promoverUsuarioPrincipal(origem: { acesso_log_id?: number; usuario_login?: string; usuario_nome?: string; usuario_email?: string; usuario_cargo?: string }) {
+    if (!this.equipamentoHistorico?.id || this.salvandoUsuarioPrincipal) return;
+    const rotulo = origem.usuario_nome || origem.usuario_login || 'este usuário';
+    if (!confirm(`Definir "${rotulo}" como o Usuário Principal desta máquina?`)) {
+      return;
+    }
+
+    this.salvandoUsuarioPrincipal = true;
+    this.erroHistorico = '';
+    this.sucessoHistorico = '';
+
+    this.equipamentoService.definirUsuarioPrincipal(this.equipamentoHistorico.id, origem).subscribe({
+      next: (res) => {
+        this.salvandoUsuarioPrincipal = false;
+        this.usuarioPrincipalHistorico = res.usuario_principal || this.usuarioPrincipalHistorico;
+        this.ultimoAcessoHistorico = res.ultimo_acesso || this.ultimoAcessoHistorico;
+        this.historicoAcessos = res.acesso_logs || this.historicoAcessos;
+        this.sucessoHistorico = res.message || 'Usuário principal atualizado com sucesso!';
+        this.carregarDados();
+      },
+      error: (err) => {
+        this.salvandoUsuarioPrincipal = false;
+        this.erroHistorico = err.error?.message || 'Erro ao definir o usuário principal.';
+      }
+    });
+  }
+
+  formatarMonitorHistorico(mon: any): string {
+    if (!mon) return '—';
+    const nome = [mon.fabricante, mon.modelo].filter(Boolean).join(' ').trim()
+      || (mon.eh_tela_integrada ? 'Tela Integrada' : 'Monitor');
+    const serial = mon.numero_serie && mon.numero_serie !== '0' ? ` • Serial: ${mon.numero_serie}` : '';
+    return `${nome}${serial}`;
   }
 
   // --- MENU DROPDOWN DE AÇÕES ---

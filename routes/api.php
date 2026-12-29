@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipamentoController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\MovimentacaoController;
+use App\Http\Controllers\NotificacaoController;
 use App\Http\Controllers\PerfilController;
 
 // Rota pública de login
@@ -24,6 +25,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Equipamentos (visualização e edição cadastral)
     Route::get('/equipamentos', [EquipamentoController::class, 'index']);
+    Route::get('/equipamentos/monitores-desktops', [EquipamentoController::class, 'monitoresDesktops']);
     Route::get('/equipamentos/{equipamento}', [EquipamentoController::class, 'show']);
     Route::put('/equipamentos/{equipamento}', [EquipamentoController::class, 'update']);
 
@@ -37,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/equipamentos/{id}', [EquipamentoController::class, 'destroy']);
         Route::post('/equipamentos/{id}/restaurar', [EquipamentoController::class, 'restore']);
         Route::get('/equipamentos/{id}/movimentacoes', [MovimentacaoController::class, 'porEquipamento']);
+        Route::patch('/equipamentos/{id}/usuario-principal', [MovimentacaoController::class, 'definirUsuarioPrincipal']);
         Route::get('/logs-auditoria', [LogController::class, 'index']);
 
         // Painel de Administração (usuários, acessos e controle geral de atividades)
@@ -49,5 +52,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/admin/atividades', [AdminController::class, 'atividades']);
         Route::get('/admin/uptime', [AdminController::class, 'uptime']);
         Route::post('/admin/uptime/{id}/verificar-atividade', [AdminController::class, 'verificarAtividade']);
+
+        // Central de Notificações (exclusivo Admin e Master)
+        Route::get('/notificacoes', [NotificacaoController::class, 'index']);
+        Route::patch('/notificacoes/preferencias', [NotificacaoController::class, 'atualizarPreferencias']);
+        Route::post('/notificacoes/marcar-lida', [NotificacaoController::class, 'marcarLida']);
+        Route::post('/notificacoes/marcar-todas-lidas', [NotificacaoController::class, 'marcarTodasLidas']);
     });
 });

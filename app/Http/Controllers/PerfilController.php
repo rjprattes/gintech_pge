@@ -40,16 +40,23 @@ class PerfilController extends Controller
                 ->orderByRaw('COALESCE(hostname, nome)')
                 ->get();
 
-            if (!$funcionario->isMaster()) {
-                $maquinas->each(function (Equipamento $eq) {
-                    $eq->especificacao?->makeHidden(['endereco_ip']);
-                    if (is_array($eq->detalhes_almoxarifado) && array_key_exists('ip_rede', $eq->detalhes_almoxarifado)) {
-                        $det = $eq->detalhes_almoxarifado;
-                        unset($det['ip_rede']);
-                        $eq->setAttribute('detalhes_almoxarifado', empty($det) ? null : $det);
-                    }
-                });
-            }
+            $maquinas->each(function (Equipamento $eq) use ($funcionario) {
+                $ocultarEsp = [];
+                if (!$funcionario->isMaster()) {
+                    $ocultarEsp[] = 'endereco_ip';
+                }
+                if (!$funcionario->isAdminOuSuperior()) {
+                    $ocultarEsp[] = 'softwares_instalados';
+                }
+                if (!empty($ocultarEsp)) {
+                    $eq->especificacao?->makeHidden($ocultarEsp);
+                }
+                if (!$funcionario->isMaster() && is_array($eq->detalhes_almoxarifado) && array_key_exists('ip_rede', $eq->detalhes_almoxarifado)) {
+                    $det = $eq->detalhes_almoxarifado;
+                    unset($det['ip_rede']);
+                    $eq->setAttribute('detalhes_almoxarifado', empty($det) ? null : $det);
+                }
+            });
         }
 
         $sessoesAtivas = $funcionario->tokens()->count();

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Equipamento;
+use App\Models\EquipamentoAcessoLog;
 use App\Models\EquipamentoEspecificacao;
+use App\Models\EquipamentoMonitorLog;
 use App\Models\Funcionario;
+use App\Models\LogAtividade;
 use App\Models\Movimentacao;
 use App\Models\TipoMovimentacao;
 use Illuminate\Http\Request;
@@ -285,6 +288,17 @@ class MovimentacaoController extends Controller
 
             if ($atualizarResponsavel && $novoStatus !== 'Em Estoque') {
                 $esp = EquipamentoEspecificacao::firstOrNew(['equipamento_id' => $equipamentoAlvo->id]);
+                $nomeAnterior = mb_strtolower(trim((string) ($esp->usuario_nome ?? '')));
+                $emailAnterior = mb_strtolower(trim((string) ($esp->usuario_email ?? '')));
+                $novoNomeNorm = mb_strtolower(trim((string) ($solicitanteNomeFinal ?? '')));
+                $novoEmailNorm = mb_strtolower(trim((string) ($solicitanteEmailFinal ?? '')));
+                $trocouPessoa = ($novoEmailNorm !== '' && $emailAnterior !== '' && $novoEmailNorm !== $emailAnterior)
+                    || ($novoNomeNorm !== '' && $nomeAnterior !== '' && $novoNomeNorm !== $nomeAnterior);
+
+                if ($trocouPessoa) {
+                    $esp->usuario_login = null;
+                    $esp->usuario_cargo = $funcionarioSolicitante?->cargo;
+                }
                 if ($solicitanteNomeFinal !== null) {
                     $esp->usuario_nome = $solicitanteNomeFinal;
                 }
@@ -292,13 +306,29 @@ class MovimentacaoController extends Controller
                     $esp->usuario_email = $solicitanteEmailFinal;
                 }
                 $esp->save();
+
+                EquipamentoAcessoLog::create([
+                    'equipamento_id'       => $equipamentoAlvo->id,
+                    'usuario_login'        => $esp->usuario_login,
+                    'usuario_nome'         => $esp->usuario_nome,
+                    'usuario_email'        => $esp->usuario_email,
+                    'usuario_cargo'        => $esp->usuario_cargo,
+                    'tipo_evento'          => 'Vínculo por Movimentação',
+                    'eh_usuario_principal' => true,
+                    'origem'               => 'movimentacao',
+                    'observacao'           => "Usuário principal atualizado via {$tipoMovimentacao->nome} (Setor: {$novoSetor}).",
+                    'registrado_por_id'    => $cadastradorId,
+                    'data_coleta'          => $agora,
+                ]);
             } elseif ($novoStatus === 'Em Estoque') {
                 // Devolvido ao estoque do almoxarifado: desvincula responsável anterior
                 $esp = EquipamentoEspecificacao::where('equipamento_id', $equipamentoAlvo->id)->first();
                 if ($esp) {
                     $esp->update([
+                        'usuario_login' => null,
                         'usuario_nome'  => null,
                         'usuario_email' => null,
+                        'usuario_cargo' => null,
                     ]);
                 }
             }
@@ -330,9 +360,18 @@ class MovimentacaoController extends Controller
             DB::commit();
 
             $equipamentoResposta = $equipamentoAlvo->fresh(['organizacao', 'especificacao', 'monitores']);
-            if (!$request->user()?->isMaster() && $equipamentoResposta) {
-                $equipamentoResposta->especificacao?->makeHidden(['endereco_ip']);
-                if (is_array($equipamentoResposta->detalhes_almoxarifado) && array_key_exists('ip_rede', $equipamentoResposta->detalhes_almoxarifado)) {
+            if ($equipamentoResposta) {
+                $ocultarEsp = [];
+                if (!$request->user()?->isMaster()) {
+                    $ocultarEsp[] = 'endereco_ip';
+                }
+                if (!$request->user()?->isAdminOuSuperior()) {
+                    $ocultarEsp[] = 'softwares_instalados';
+                }
+                if (!empty($ocultarEsp)) {
+                    $equipamentoResposta->especificacao?->makeHidden($ocultarEsp);
+                }
+                if (!$request->user()?->isMaster() && is_array($equipamentoResposta->detalhes_almoxarifado) && array_key_exists('ip_rede', $equipamentoResposta->detalhes_almoxarifado)) {
                     $det = $equipamentoResposta->detalhes_almoxarifado;
                     unset($det['ip_rede']);
                     $equipamentoResposta->setAttribute('detalhes_almoxarifado', empty($det) ? null : $det);
@@ -357,15 +396,59 @@ class MovimentacaoController extends Controller
     }
 
     /**
-     * Lista o histórico cronológico de movimentações de um equipamento específico.
+     * Lista o histórico completo de um equipamento específico:
+     * 1) Acessos na máquina (+ Usuário Principal vs Último Acesso)
+     * 2) Alterações e movimentações de monitores (+ Monitores Atuais por posição)
+     * 3) Movimentações patrimoniais / de setor
      */
-    public function porEquipamento($id)
+    public function porEquipamento(Request $request, $id)
     {
-        $equipamento = Equipamento::find($id);
+        $equipamento = Equipamento::with([
+            'especificacao',
+            'monitores' => fn ($q) => $q->orderBy('posicao'),
+        ])->find($id);
 
         if (!$equipamento) {
             return response()->json(['message' => 'Equipamento não encontrado.'], 404);
         }
+
+        if ($equipamento->especificacao) {
+            $ocultar = ['perifericos_conectados', 'softwares_instalados'];
+            if (!$request->user()?->isMaster()) {
+                $ocultar[] = 'endereco_ip';
+            }
+            $equipamento->especificacao->makeHidden($ocultar);
+        }
+
+        $esp = $equipamento->especificacao;
+
+        $usuarioPrincipal = [
+            'login' => $esp?->usuario_login,
+            'nome'  => $esp?->usuario_nome,
+            'email' => $esp?->usuario_email,
+            'cargo' => $esp?->usuario_cargo,
+        ];
+
+        $ultimoAcesso = [
+            'login'                 => $esp?->ultimo_acesso_login,
+            'nome'                  => $esp?->ultimo_acesso_nome,
+            'email'                 => $esp?->ultimo_acesso_email,
+            'cargo'                 => $esp?->ultimo_acesso_cargo,
+            'em'                    => $esp?->ultimo_acesso_em,
+            'diferente_do_principal' => $this->acessoDiferenteDoPrincipal($esp),
+        ];
+
+        $acessoLogs = EquipamentoAcessoLog::with('registradoPor:id,nome')
+            ->where('equipamento_id', $id)
+            ->orderByDesc('data_coleta')
+            ->orderByDesc('id')
+            ->get();
+
+        $monitorLogs = EquipamentoMonitorLog::with('equipamentoRelacionado:id,hostname,nome')
+            ->where('equipamento_id', $id)
+            ->orderByDesc('data_coleta')
+            ->orderByDesc('id')
+            ->get();
 
         $movimentacoes = Movimentacao::with(['tipo', 'cadastrador', 'solicitante'])
             ->whereHas('itens', function ($q) use ($id) {
@@ -376,8 +459,153 @@ class MovimentacaoController extends Controller
             ->get();
 
         return response()->json([
-            'equipamento'   => $equipamento,
-            'movimentacoes' => $movimentacoes,
+            'equipamento'       => $equipamento,
+            'usuario_principal' => $usuarioPrincipal,
+            'ultimo_acesso'     => $ultimoAcesso,
+            'acesso_logs'       => $acessoLogs,
+            'monitor_logs'      => $monitorLogs,
+            'monitores_atuais'  => $equipamento->monitores,
+            'movimentacoes'     => $movimentacoes,
         ], 200);
+    }
+
+    /**
+     * Promove um usuário (do histórico de acessos ou informado manualmente) a Usuário Principal da máquina.
+     */
+    public function definirUsuarioPrincipal(Request $request, $id)
+    {
+        $equipamento = Equipamento::with('especificacao')->find($id);
+        if (!$equipamento) {
+            return response()->json(['message' => 'Equipamento não encontrado.'], 404);
+        }
+
+        $dados = $request->validate([
+            'acesso_log_id' => 'nullable|integer|exists:equipamento_acesso_logs,id',
+            'usuario_login' => 'nullable|string|max:255',
+            'usuario_nome'  => 'nullable|string|max:255',
+            'usuario_email' => 'nullable|email|max:255',
+            'usuario_cargo' => 'nullable|string|max:255',
+            'observacao'    => 'nullable|string|max:500',
+        ]);
+
+        $login = isset($dados['usuario_login']) ? trim($dados['usuario_login']) : null;
+        $nome = isset($dados['usuario_nome']) ? trim($dados['usuario_nome']) : null;
+        $email = isset($dados['usuario_email']) ? trim($dados['usuario_email']) : null;
+        $cargo = isset($dados['usuario_cargo']) ? trim($dados['usuario_cargo']) : null;
+
+        if (!empty($dados['acesso_log_id'])) {
+            $logOrigem = EquipamentoAcessoLog::where('equipamento_id', $equipamento->id)
+                ->find($dados['acesso_log_id']);
+
+            if (!$logOrigem) {
+                return response()->json(['message' => 'Registro de acesso não pertence a esta máquina.'], 422);
+            }
+
+            $login = $logOrigem->usuario_login ?: $login;
+            $nome = $logOrigem->usuario_nome ?: $nome;
+            $email = $logOrigem->usuario_email ?: $email;
+            $cargo = $logOrigem->usuario_cargo ?: $cargo;
+        }
+
+        if (!$login && !$nome) {
+            return response()->json(['message' => 'Informe um usuário válido para definir como principal.'], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $esp = EquipamentoEspecificacao::firstOrNew(['equipamento_id' => $equipamento->id]);
+            $anteriorRotulo = $esp->usuario_nome ?: $esp->usuario_login ?: 'não definido';
+
+            $esp->usuario_login = $login ?: null;
+            $esp->usuario_nome = $nome ?: null;
+            $esp->usuario_email = $email ?: null;
+            $esp->usuario_cargo = $cargo ?: null;
+            $esp->save();
+
+            $novoRotulo = $nome ?: $login;
+            $obsCustom = !empty($dados['observacao']) ? trim($dados['observacao']) : null;
+            $obsFinal = $obsCustom
+                ? "Titular alterado de {$anteriorRotulo} para {$novoRotulo}. {$obsCustom}"
+                : "Titular alterado manualmente de {$anteriorRotulo} para {$novoRotulo}.";
+
+            EquipamentoAcessoLog::create([
+                'equipamento_id'       => $equipamento->id,
+                'usuario_login'        => $esp->usuario_login,
+                'usuario_nome'         => $esp->usuario_nome,
+                'usuario_email'        => $esp->usuario_email,
+                'usuario_cargo'        => $esp->usuario_cargo,
+                'tipo_evento'          => 'Troca de Principal',
+                'eh_usuario_principal' => true,
+                'origem'               => 'manual',
+                'observacao'           => $obsFinal,
+                'registrado_por_id'    => $request->user()?->id,
+                'data_coleta'          => now(),
+            ]);
+
+            $idMaquina = $equipamento->hostname ?: $equipamento->nome;
+            LogAtividade::create([
+                'funcionario_id' => $request->user()?->id,
+                'acao'           => 'Troca de Usuário Principal',
+                'detalhes'       => "Máquina {$idMaquina}: usuário principal alterado de {$anteriorRotulo} para {$novoRotulo}.",
+                'ip'             => $request->ip(),
+            ]);
+
+            DB::commit();
+
+            $acessoLogs = EquipamentoAcessoLog::with('registradoPor:id,nome')
+                ->where('equipamento_id', $equipamento->id)
+                ->orderByDesc('data_coleta')
+                ->orderByDesc('id')
+                ->get();
+
+            return response()->json([
+                'message'           => "Usuário principal atualizado para {$novoRotulo}.",
+                'usuario_principal' => [
+                    'login' => $esp->usuario_login,
+                    'nome'  => $esp->usuario_nome,
+                    'email' => $esp->usuario_email,
+                    'cargo' => $esp->usuario_cargo,
+                ],
+                'ultimo_acesso' => [
+                    'login'                  => $esp->ultimo_acesso_login,
+                    'nome'                   => $esp->ultimo_acesso_nome,
+                    'email'                  => $esp->ultimo_acesso_email,
+                    'cargo'                  => $esp->ultimo_acesso_cargo,
+                    'em'                     => $esp->ultimo_acesso_em,
+                    'diferente_do_principal' => $this->acessoDiferenteDoPrincipal($esp),
+                ],
+                'acesso_logs' => $acessoLogs,
+            ], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'message' => 'Erro ao atualizar o usuário principal.',
+                'erro'    => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    private function acessoDiferenteDoPrincipal(?EquipamentoEspecificacao $esp): bool
+    {
+        if (!$esp) {
+            return false;
+        }
+        $uLogin = mb_strtolower(trim((string) ($esp->ultimo_acesso_login ?? '')));
+        $uNome = mb_strtolower(trim((string) ($esp->ultimo_acesso_nome ?? '')));
+        if ($uLogin === '' && $uNome === '') {
+            return false;
+        }
+
+        $pLogin = mb_strtolower(trim((string) ($esp->usuario_login ?? '')));
+        $pNome = mb_strtolower(trim((string) ($esp->usuario_nome ?? '')));
+        if ($pLogin === '' && $pNome === '') {
+            return false;
+        }
+
+        if ($uLogin !== '' && $pLogin !== '') {
+            return $uLogin !== $pLogin;
+        }
+
+        return $uNome !== '' && $pNome !== '' && $uNome !== $pNome;
     }
 }

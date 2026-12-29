@@ -12,8 +12,16 @@ class EquipamentoEspecificacao extends Model
         'equipamento_id', 'fabricante_modelo', 'sistema_operacional', 'ultimo_boot', 'uptime_minutos',
         'bios', 'processador',
         'ram_total', 'slots_memoria', 'placas_video', 'discos_fisicos',
-        'particoes_logicas', 'dominio_ad', 'endereco_ip', 'usuario_login', 'usuario_nome',
-        'usuario_email', 'usuario_cargo', 'diretorio_arquivo', 'data_coleta'
+        'particoes_logicas', 'perifericos_conectados', 'softwares_instalados',
+        'dominio_ad', 'endereco_ip', 'usuario_login', 'usuario_nome',
+        'usuario_email', 'usuario_cargo',
+        'ultimo_acesso_login', 'ultimo_acesso_nome', 'ultimo_acesso_email', 'ultimo_acesso_cargo', 'ultimo_acesso_em',
+        'diretorio_arquivo', 'data_coleta'
+    ];
+
+    protected $casts = [
+        'perifericos_conectados' => 'array',
+        'softwares_instalados'   => 'array',
     ];
 
     public function equipamento()

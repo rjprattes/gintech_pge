@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\ClassificadorPerifericos;
 use Illuminate\Console\Command;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -62,6 +63,7 @@ class SincronizarInventario extends Command
         }
 
         // Cria colunas dinâmicas (Monitor_1, Monitor_2, ...) conforme o máximo encontrado
+        // e separa os arrays detalhados de periféricos/softwares para gravação em JSON auxiliar
         $maxMonitores = 0;
         foreach ($registros as $r) {
             $qtd = count($r['_monitores_lista']);
@@ -70,9 +72,17 @@ class SincronizarInventario extends Command
             }
         }
 
+        $detalhesPorMaquina = [];
         foreach ($registros as &$r) {
             $lista = $r['_monitores_lista'];
-            unset($r['_monitores_lista']);
+            $perifericosLista = $r['_perifericos_lista'];
+            $softwaresLista = $r['_softwares_lista'];
+            unset($r['_monitores_lista'], $r['_perifericos_lista'], $r['_softwares_lista']);
+
+            $detalhesPorMaquina[$r['Maquina']] = [
+                'perifericos' => $perifericosLista,
+                'softwares'   => $softwaresLista,
+            ];
 
             for ($i = 1; $i <= $maxMonitores; $i++) {
                 $r["Monitor_{$i}"] = $lista[$i - 1] ?? '';
@@ -113,6 +123,17 @@ class SincronizarInventario extends Command
             @unlink($arquivoTmp);
         }
 
+        // Gravação atômica do JSON auxiliar com periféricos e softwares detalhados (mantém o CSV limpo para Excel)
+        $caminhoDetalhes = $this->resolverCaminho('storage/app/inventario_detalhes.json');
+        $detalhesTmp = $caminhoDetalhes . '.tmp';
+        $jsonDetalhes = json_encode($detalhesPorMaquina, JSON_UNESCAPED_UNICODE);
+        if ($jsonDetalhes !== false && @file_put_contents($detalhesTmp, $jsonDetalhes) !== false) {
+            if (!@rename($detalhesTmp, $caminhoDetalhes)) {
+                @copy($detalhesTmp, $caminhoDetalhes);
+                @unlink($detalhesTmp);
+            }
+        }
+
         $totalProcessados = count($registros);
         $this->info("CSV consolidado atualizado! {$totalProcessados} arquivo(s) processado(s) (falhas de leitura: {$falhasLeitura}) -> {$caminhoSaida}");
 
@@ -121,7 +142,8 @@ class SincronizarInventario extends Command
         }
 
         return $this->call('gintech:importar-inventario', [
-            'arquivo' => $caminhoSaida,
+            'arquivo'    => $caminhoSaida,
+            '--detalhes' => $caminhoDetalhes,
         ]);
     }
 
@@ -195,6 +217,8 @@ class SincronizarInventario extends Command
         $cabecalho = [];
         $secoes = ['1' => [], '2' => [], '3' => [], '4' => [], '5' => []];
         $monitores = [];
+        $perifericosBrutos = [];
+        $softwaresBrutos = [];
 
         $secaoAtual = null;
         $chaveAtual = null;
@@ -253,8 +277,33 @@ class SincronizarInventario extends Command
                     ? trim(substr($linhaStrip, 1))
                     : $linhaStrip;
                 $monitores[] = $item;
+                continue;
+            }
+
+            // Tópico 8 (Periféricos Conectados)
+            if ($secaoAtual === '8') {
+                $item = str_starts_with($linhaStrip, '-')
+                    ? trim(substr($linhaStrip, 1))
+                    : $linhaStrip;
+                if ($item !== '' && stripos($item, 'nenhum periferico') === false) {
+                    $perifericosBrutos[] = $item;
+                }
+                continue;
+            }
+
+            // Tópico 9 (Softwares Instalados)
+            if ($secaoAtual === '9') {
+                $item = str_starts_with($linhaStrip, '-')
+                    ? trim(substr($linhaStrip, 1))
+                    : $linhaStrip;
+                if ($item !== '' && stripos($item, 'nenhum software') === false) {
+                    $softwaresBrutos[] = $item;
+                }
             }
         }
+
+        $perifericos = $this->parsePerifericos($perifericosBrutos);
+        $softwares = $this->parseSoftwares($softwaresBrutos);
 
         $pegar = static function (string $secao, string $chave) use ($secoes): string {
             $valores = $secoes[$secao][$chave] ?? [];
@@ -325,8 +374,91 @@ class SincronizarInventario extends Command
             'Rede_IP'                 => $redeIp,
             // Tópico 6 - Monitores Conectados
             'Monitores_Qtd'           => count($monitores),
+            // Tópicos 8 e 9 - Contagens no CSV + listas detalhadas no JSON auxiliar
+            'Perifericos_Qtd'         => ClassificadorPerifericos::contarPerifericosReais($perifericos),
+            'Softwares_Qtd'           => count($softwares),
             '_monitores_lista'        => $monitores,
+            '_perifericos_lista'      => $perifericos,
+            '_softwares_lista'        => $softwares,
         ];
+    }
+
+    /**
+     * Estrutura, classifica e consolida periféricos do tópico 8 (ex.: "[Camera] USB2.0 PC CAMERA (Status: OK)").
+     *
+     * @param array<int, string> $linhas
+     * @return array<int, array{categoria: string, categoria_amigavel: string, grupo: string, nome: string, status: ?string, quantidade: int}>
+     */
+    private function parsePerifericos(array $linhas): array
+    {
+        $brutos = [];
+        foreach ($linhas as $linha) {
+            $categoria = 'Outro';
+            $nome = $linha;
+            $status = null;
+
+            if (preg_match('/^\[([^\]]+)\]\s*(.+?)(?:\s*\(Status:\s*([^)]+)\))?$/i', $linha, $m)) {
+                $categoria = trim($m[1]);
+                $nome = trim($m[2]);
+                $status = isset($m[3]) ? trim($m[3]) : null;
+            }
+
+            $brutos[] = [
+                'categoria'  => $categoria,
+                'nome'       => $nome,
+                'status'     => $status,
+                'quantidade' => 1,
+            ];
+        }
+
+        return ClassificadorPerifericos::classificarLista($brutos);
+    }
+
+    /**
+     * Estrutura softwares do tópico 9 (ex.: "7-Zip 24.07 (x64) | Versao: 24.07 | Fabricante: Igor Pavlov").
+     *
+     * @param array<int, string> $linhas
+     * @return array<int, array{nome: string, versao: ?string, fabricante: ?string}>
+     */
+    private function parseSoftwares(array $linhas): array
+    {
+        $lista = [];
+        $vistos = [];
+
+        foreach ($linhas as $linha) {
+            $partes = array_map('trim', explode('|', $linha));
+            $nome = $partes[0] ?? '';
+            if ($nome === '') {
+                continue;
+            }
+
+            $versao = null;
+            $fabricante = null;
+
+            foreach (array_slice($partes, 1) as $parte) {
+                if (preg_match('/^Vers(?:a|ã)o:\s*(.+)$/iu', $parte, $m)) {
+                    $v = trim($m[1]);
+                    $versao = ($v !== '' && strtoupper($v) !== 'N/A') ? $v : null;
+                } elseif (preg_match('/^Fabricante:\s*(.+)$/iu', $parte, $m)) {
+                    $f = trim($m[1]);
+                    $fabricante = ($f !== '' && strtoupper($f) !== 'N/A') ? $f : null;
+                }
+            }
+
+            $chave = mb_strtolower($nome . '|' . ($versao ?? ''));
+            if (isset($vistos[$chave])) {
+                continue;
+            }
+            $vistos[$chave] = true;
+
+            $lista[] = [
+                'nome'       => $nome,
+                'versao'     => $versao,
+                'fabricante' => $fabricante,
+            ];
+        }
+
+        return $lista;
     }
 
     private function resolverCaminho(string $caminho): string
