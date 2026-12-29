@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Chamado;
 use App\Models\EquipamentoAcessoLog;
 use App\Models\EquipamentoMonitorLog;
 use App\Models\NotificacaoLeitura;
@@ -133,6 +134,52 @@ class NotificacaoController extends Controller
             }
         }
 
+        // 3. Novos Chamados abertos
+        if ($pref->notificar_novo_chamado) {
+            $queryChamados = Chamado::whereIn('status', ['Aberto', 'Em Atendimento']);
+
+            if ($limiteData) {
+                $queryChamados->where('created_at', '>=', $limiteData);
+            }
+
+            $chamados = $queryChamados
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(40)
+                ->get();
+
+            foreach ($chamados as $ch) {
+                $chave = 'chamado:' . $ch->id;
+                $leitura = $mapaLeituras[$chave] ?? null;
+                if ($leitura && $leitura->dispensada) {
+                    continue;
+                }
+
+                $lida = ($leitura && $leitura->lida_em !== null)
+                    || ($pref->marcado_tudo_lido_em && $ch->created_at && $ch->created_at->lte($pref->marcado_tudo_lido_em));
+
+                $resumoItens = collect($ch->itens_solicitados ?? [])
+                    ->map(fn ($i) => ($i['quantidade'] ?? 1) . 'x ' . ($i['item'] ?? 'Item'))
+                    ->implode(', ');
+
+                $itens[] = [
+                    'chave'          => $chave,
+                    'origem'         => 'chamado',
+                    'referencia_id'  => $ch->id,
+                    'equipamento_id' => $ch->equipamento_id,
+                    'maquina'        => $ch->numero_protocolo,
+                    'setor'          => $ch->setor_origem,
+                    'tipo_evento'    => $ch->prioridade === 'Urgente' ? 'Chamado Urgente' : 'Novo Chamado',
+                    'titulo'         => "{$ch->numero_protocolo} • {$ch->solicitante_nome}",
+                    'descricao'      => "{$ch->tipo_solicitacao}" . ($resumoItens ? " ({$resumoItens})" : ''),
+                    'aba_destino'    => 'chamados',
+                    'ocorrido_em'    => $ch->created_at?->toIso8601String(),
+                    'detectado_em'   => $ch->created_at?->toIso8601String(),
+                    'lida'           => (bool) $lida,
+                ];
+            }
+        }
+
         // Ordena do mais recente detectado para o mais antigo
         usort($itens, function (array $a, array $b) {
             return strcmp((string) ($b['detectado_em'] ?? ''), (string) ($a['detectado_em'] ?? ''));
@@ -157,6 +204,7 @@ class NotificacaoController extends Controller
             'ativo'                   => 'sometimes|boolean',
             'notificar_novo_acesso'   => 'sometimes|boolean',
             'notificar_troca_monitor' => 'sometimes|boolean',
+            'notificar_novo_chamado'  => 'sometimes|boolean',
             'expirar_apos_horas'      => 'nullable|integer|min:1|max:8760',
             'toast_ativo'             => 'sometimes|boolean',
             'toast_duracao_segundos'  => 'sometimes|integer|min:0|max:120',
@@ -178,7 +226,7 @@ class NotificacaoController extends Controller
     public function marcarLida(Request $request)
     {
         $dados = $request->validate([
-            'origem'        => 'required|in:acesso,monitor',
+            'origem'        => 'required|in:acesso,monitor,chamado',
             'referencia_id' => 'required|integer|min:1',
             'dispensar'     => 'sometimes|boolean',
         ]);
@@ -226,6 +274,7 @@ class NotificacaoController extends Controller
                 'ativo'                   => true,
                 'notificar_novo_acesso'   => true,
                 'notificar_troca_monitor' => true,
+                'notificar_novo_chamado'  => true,
                 'expirar_apos_horas'      => 168,
                 'toast_ativo'             => true,
                 'toast_duracao_segundos'  => 10,
@@ -239,6 +288,7 @@ class NotificacaoController extends Controller
             'ativo'                   => (bool) $pref->ativo,
             'notificar_novo_acesso'   => (bool) $pref->notificar_novo_acesso,
             'notificar_troca_monitor' => (bool) $pref->notificar_troca_monitor,
+            'notificar_novo_chamado'  => (bool) ($pref->notificar_novo_chamado ?? true),
             'expirar_apos_horas'      => $pref->expirar_apos_horas,
             'toast_ativo'             => (bool) $pref->toast_ativo,
             'toast_duracao_segundos'  => (int) $pref->toast_duracao_segundos,

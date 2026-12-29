@@ -225,11 +225,13 @@ export class EquipamentosComponent implements OnInit {
   nivelAcesso: string = '';
 
   tiposDisponiveis: string[] = [];
+  setoresDisponiveis: { nome: string; total: number }[] = [];
 
   filtros = {
     nome: '',
     usuario: '',
     numero_patrimonio: '',
+    setor: '',
     tipo: '',
     status: ''
   };
@@ -278,6 +280,7 @@ export class EquipamentosComponent implements OnInit {
         this.paginaAtual = resposta.paginacao.current_page;
         this.totalPaginas = resposta.paginacao.last_page;
         this.tiposDisponiveis = resposta.tipos || [];
+        this.setoresDisponiveis = resposta.setores || [];
 
         if (resposta.contagens_abas) {
           this.contagensAbas = resposta.contagens_abas;
@@ -428,7 +431,7 @@ export class EquipamentosComponent implements OnInit {
   }
 
   limparFiltros() {
-    this.filtros = { nome: '', usuario: '', numero_patrimonio: '', tipo: '', status: '' };
+    this.filtros = { nome: '', usuario: '', numero_patrimonio: '', setor: '', tipo: '', status: '' };
     this.aplicarFiltros();
   }
 

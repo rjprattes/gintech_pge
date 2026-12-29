@@ -6,6 +6,7 @@ export interface NotificacaoPreferencias {
   ativo: boolean;
   notificar_novo_acesso: boolean;
   notificar_troca_monitor: boolean;
+  notificar_novo_chamado: boolean;
   expirar_apos_horas: number | null;
   toast_ativo: boolean;
   toast_duracao_segundos: number;
@@ -14,15 +15,15 @@ export interface NotificacaoPreferencias {
 
 export interface NotificacaoItem {
   chave: string;
-  origem: 'acesso' | 'monitor';
+  origem: 'acesso' | 'monitor' | 'chamado';
   referencia_id: number;
-  equipamento_id: number;
+  equipamento_id: number | null;
   maquina: string;
   setor?: string | null;
   tipo_evento: string;
   titulo: string;
   descricao: string;
-  aba_destino: 'acessos' | 'monitores';
+  aba_destino: 'acessos' | 'monitores' | 'chamados';
   ocorrido_em?: string | null;
   detectado_em?: string | null;
   lida: boolean;
@@ -45,7 +46,7 @@ export class NotificacaoService {
     return this.http.patch(`${this.apiUrl}/preferencias`, payload);
   }
 
-  marcarLida(origem: 'acesso' | 'monitor', referencia_id: number, dispensar: boolean = false): Observable<any> {
+  marcarLida(origem: 'acesso' | 'monitor' | 'chamado', referencia_id: number, dispensar: boolean = false): Observable<any> {
     return this.http.post(`${this.apiUrl}/marcar-lida`, { origem, referencia_id, dispensar });
   }
 

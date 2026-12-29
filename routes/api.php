@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChamadoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipamentoController;
 use App\Http\Controllers\LogController;
@@ -32,6 +33,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // Movimentações (opções de preenchimento e registro)
     Route::get('/movimentacoes/opcoes', [MovimentacaoController::class, 'opcoes']);
     Route::post('/movimentacoes', [MovimentacaoController::class, 'store']);
+
+    // Chamados / Solicitações de equipamentos e mudanças (Operadores e Admins)
+    Route::get('/chamados/opcoes', [ChamadoController::class, 'opcoes']);
+    Route::get('/chamados', [ChamadoController::class, 'index']);
+    Route::post('/chamados', [ChamadoController::class, 'store']);
+    Route::patch('/chamados/{id}/status', [ChamadoController::class, 'atualizarStatus']);
 
     // Rotas exclusivas de Admin (cadastro de equipamentos, exclusão, restauração, logs e painel de administração)
     Route::middleware('admin')->group(function () {

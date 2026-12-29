@@ -191,9 +191,16 @@ class EquipamentoController extends Controller
             });
         }
 
-        // Filtro por Setor
+        // Filtro por Setor (correspondência exata para não misturar siglas como PP e PPE/PPJ)
         if ($request->filled('setor')) {
-            $query->where('setor', 'like', '%' . $request->setor . '%');
+            $setorFiltro = trim((string) $request->setor);
+            if ($setorFiltro === '__sem_setor__') {
+                $query->where(function ($q) {
+                    $q->whereNull('setor')->orWhere('setor', '');
+                });
+            } else {
+                $query->where('setor', $setorFiltro);
+            }
         }
 
         // Filtro por Status (exato)
@@ -235,9 +242,24 @@ class EquipamentoController extends Controller
             ->orderBy('tipo')
             ->pluck('tipo');
 
+        // Setores distintos com contagem de itens para o separador/filtro de setores
+        $setoresDisponiveis = Equipamento::query()
+            ->whereNotNull('setor')
+            ->where('setor', '!=', '')
+            ->selectRaw('setor as nome, COUNT(*) as total')
+            ->groupBy('setor')
+            ->orderBy('setor')
+            ->get()
+            ->map(fn ($s) => [
+                'nome'  => trim((string) $s->nome),
+                'total' => (int) $s->total,
+            ])
+            ->values();
+
         return response()->json([
             'paginacao' => $paginacao,
             'tipos' => $tiposDisponiveis,
+            'setores' => $setoresDisponiveis,
             'contagens_abas' => [
                 'todos'              => $totalGeral,
                 'computadores'       => $totalComputadores,

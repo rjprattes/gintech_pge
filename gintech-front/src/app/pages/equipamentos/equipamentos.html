@@ -141,7 +141,7 @@
 
       @if (abaCategoria !== 'monitores_desktops') {
       <!-- Barra de Filtros -->
-      <div class="bg-white px-4 py-3.5 rounded-lg shadow-sm border border-gray-200 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
+      <div class="bg-white px-4 py-3.5 rounded-lg shadow-sm border border-gray-200 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
         <div>
           <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Nome / Modelo ou Hostname</label>
           <input type="text" [(ngModel)]="filtros.nome" (keyup.enter)="aplicarFiltros()" placeholder="Buscar nome ou máquina..."
@@ -158,6 +158,18 @@
           <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Nº Patrimônio</label>
           <input type="text" [(ngModel)]="filtros.numero_patrimonio" (keyup.enter)="aplicarFiltros()" placeholder="Buscar patrimônio..."
                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1 ml-1">Setor</label>
+          <select [(ngModel)]="filtros.setor" (change)="aplicarFiltros()"
+                  class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            <option value="">Todos os Setores</option>
+            @for (setor of setoresDisponiveis; track setor.nome) {
+              <option [value]="setor.nome">{{ setor.nome }} ({{ setor.total }})</option>
+            }
+            <option value="__sem_setor__">Sem setor definido</option>
+          </select>
         </div>
 
         <div>
@@ -184,7 +196,7 @@
           </select>
         </div>
 
-        <div class="flex gap-2">
+        <div class="sm:col-span-2 flex gap-2">
           <button (click)="aplicarFiltros()" class="flex-1 px-3 py-2 bg-pge-primary text-white rounded-md text-sm font-medium hover:bg-pge-primaryDark transition-colors">
             Filtrar
           </button>
@@ -321,49 +333,53 @@
         <!-- ================= ABA DEDICADA: MONITORES CONECTADOS (DESKTOPS E NOTEBOOKS) ================= -->
         <div class="space-y-4">
           <!-- Cards de Resumo (Externos vs Tela Própria de Notebook) -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
             <button type="button"
                     (click)="filtrarCardMonitores('todos', 'externos', '')"
-                    class="bg-white rounded-lg shadow-sm border p-3.5 text-left transition-all"
+                    class="bg-white rounded-lg shadow-sm border p-3.5 text-left transition-all flex flex-col justify-between"
                     [ngClass]="filtrosMonitores.tipo_equipamento === 'todos' && filtrosMonitores.origem_tela === 'externos' && !filtrosMonitores.qtd_monitores ? 'border-pge-primary ring-1 ring-pge-primary' : 'border-gray-200 hover:bg-gray-50'">
               <div class="text-xs font-medium text-gray-500">Monitores Externos</div>
               <div class="text-2xl font-bold text-gray-900 mt-1">{{ resumoMonitores.total_monitores }}</div>
-              <div class="text-[11px] text-gray-400 mt-0.5">Desktops + Notebooks</div>
+              <div class="text-[11px] text-gray-500 mt-1">Desktops + Notebooks</div>
             </button>
 
             <button type="button"
                     (click)="filtrarCardMonitores('desktop', 'externos', '')"
-                    class="bg-white rounded-lg shadow-sm border border-l-4 border-l-blue-500 p-3.5 text-left transition-all"
+                    class="bg-white rounded-lg shadow-sm border border-l-4 border-l-blue-500 p-3.5 text-left transition-all flex flex-col justify-between"
                     [ngClass]="filtrosMonitores.tipo_equipamento === 'desktop' && filtrosMonitores.origem_tela === 'externos' && !filtrosMonitores.qtd_monitores ? 'border-blue-500 bg-blue-50/40 ring-1 ring-blue-400' : 'border-blue-200 hover:bg-blue-50/30'">
-              <div class="text-xs font-semibold text-blue-700">Em Desktops</div>
+              <div class="text-xs font-semibold text-blue-700">Monitores em Desktops</div>
               <div class="text-2xl font-bold text-blue-900 mt-1">{{ resumoMonitores.monitores_desktops }}</div>
-              <div class="text-[11px] text-blue-700/80 mt-0.5">
-                1m: {{ resumoMonitores.desktops_com_1 }} • 2m: {{ resumoMonitores.desktops_com_2 }} • 3+: {{ resumoMonitores.desktops_com_3_mais }}
+              <div class="flex flex-wrap gap-1 mt-1.5 text-[10px] font-medium text-blue-800">
+                <span class="px-1.5 py-0.5 rounded bg-blue-100/80">{{ resumoMonitores.desktops_com_1 }} c/ 1 tela</span>
+                <span class="px-1.5 py-0.5 rounded bg-blue-100/80">{{ resumoMonitores.desktops_com_2 }} c/ 2 telas</span>
+                @if (resumoMonitores.desktops_com_3_mais > 0) {
+                  <span class="px-1.5 py-0.5 rounded bg-blue-100/80">{{ resumoMonitores.desktops_com_3_mais }} c/ 3+</span>
+                }
               </div>
             </button>
 
             <button type="button"
                     (click)="filtrarCardMonitores('notebook', 'externos', '')"
-                    class="bg-white rounded-lg shadow-sm border border-l-4 border-l-emerald-500 p-3.5 text-left transition-all"
+                    class="bg-white rounded-lg shadow-sm border border-l-4 border-l-emerald-500 p-3.5 text-left transition-all flex flex-col justify-between"
                     [ngClass]="filtrosMonitores.tipo_equipamento === 'notebook' && filtrosMonitores.origem_tela === 'externos' ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-400' : 'border-emerald-200 hover:bg-emerald-50/30'">
-              <div class="text-xs font-semibold text-emerald-700">Externos (Notebooks)</div>
+              <div class="text-xs font-semibold text-emerald-700">Externos em Notebooks</div>
               <div class="text-2xl font-bold text-emerald-900 mt-1">{{ resumoMonitores.monitores_notebooks_externos }}</div>
-              <div class="text-[11px] text-emerald-700/80 mt-0.5">em {{ resumoMonitores.notebooks_com_externo }} notebook(s)</div>
+              <div class="text-[11px] text-emerald-700/80 mt-1">em {{ resumoMonitores.notebooks_com_externo }} notebook(s)</div>
             </button>
 
             <button type="button"
                     (click)="filtrarCardMonitores('notebook', 'integrada', '')"
-                    class="bg-white rounded-lg shadow-sm border border-l-4 border-l-amber-500 p-3.5 text-left transition-all"
+                    class="bg-white rounded-lg shadow-sm border border-l-4 border-l-amber-500 p-3.5 text-left transition-all flex flex-col justify-between"
                     [ngClass]="filtrosMonitores.origem_tela === 'integrada' ? 'border-amber-500 bg-amber-50/50 ring-1 ring-amber-400' : 'border-amber-200 hover:bg-amber-50/30'">
               <div class="text-xs font-semibold text-amber-800">Telas Próprias (Notebooks)</div>
               <div class="text-2xl font-bold text-amber-950 mt-1">{{ resumoMonitores.telas_integradas_notebooks }}</div>
-              <div class="text-[11px] text-amber-700/90 mt-0.5">Painéis integrados (BOE/CMN/AUO)</div>
+              <div class="text-[11px] text-amber-700/90 mt-1">Painéis integrados (BOE/CMN/AUO)</div>
             </button>
 
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 border-l-4 border-l-gray-400 p-3.5 col-span-2 sm:col-span-1">
-              <div class="text-xs font-medium text-gray-600">Desktops sem EDID</div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 border-l-4 border-l-gray-400 p-3.5 flex flex-col justify-between">
+              <div class="text-xs font-medium text-gray-600">Desktops sem Monitor</div>
               <div class="text-2xl font-bold text-gray-800 mt-1">{{ resumoMonitores.desktops_sem_monitor }}</div>
-              <div class="text-[11px] text-gray-400 mt-0.5">de {{ resumoMonitores.total_desktops }} desktop(s)</div>
+              <div class="text-[11px] text-gray-500 mt-1">de {{ resumoMonitores.total_desktops }} desktop(s)</div>
             </div>
           </div>
 

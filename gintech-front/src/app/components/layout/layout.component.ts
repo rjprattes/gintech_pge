@@ -34,7 +34,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
   // Central de Notificações (exclusivo Admin e Master)
   painelNotificacoesAberto = false;
   modoConfigNotificacoes = false;
-  filtroNotificacoes: 'todas' | 'acesso' | 'monitor' = 'todas';
+  filtroNotificacoes: 'todas' | 'acesso' | 'monitor' | 'chamado' = 'todas';
   carregandoNotificacoes = false;
   salvandoPreferencias = false;
   msgPreferencias = '';
@@ -44,6 +44,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
     ativo: true,
     notificar_novo_acesso: true,
     notificar_troca_monitor: true,
+    notificar_novo_chamado: true,
     expirar_apos_horas: 168,
     toast_ativo: true,
     toast_duracao_segundos: 10
@@ -218,6 +219,11 @@ export class LayoutComponent implements OnInit, OnDestroy {
     this.fecharPainelNotificacoes();
     this.fecharToast();
 
+    if (item.origem === 'chamado') {
+      this.router.navigate(['/chamados']);
+      return;
+    }
+
     this.router.navigate(['/equipamentos'], {
       queryParams: {
         abrir_historico: item.equipamento_id,
@@ -255,6 +261,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
       ativo: this.preferenciasNotificacao.ativo,
       notificar_novo_acesso: this.preferenciasNotificacao.notificar_novo_acesso,
       notificar_troca_monitor: this.preferenciasNotificacao.notificar_troca_monitor,
+      notificar_novo_chamado: this.preferenciasNotificacao.notificar_novo_chamado,
       expirar_apos_horas: this.preferenciasNotificacao.expirar_apos_horas === null
         ? null
         : Number(this.preferenciasNotificacao.expirar_apos_horas),

@@ -88,6 +88,20 @@
         }
       </a>
 
+      <a routerLink="/chamados"
+         routerLinkActive="bg-pge-rose text-white shadow-sm"
+         (click)="fecharMenuEmTelaCompacta()"
+         title="Chamados & Solicitações"
+         class="flex items-center rounded-md text-sm font-medium text-white/90 hover:bg-pge-navyLight hover:text-white transition-colors"
+         [ngClass]="menuAberto ? 'gap-2.5 px-3.5 py-2.5' : 'justify-center py-2.5 px-2'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.65" stroke="currentColor" class="w-5 h-5 shrink-0">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
+        </svg>
+        @if (menuAberto) {
+          <span class="whitespace-nowrap">Chamados</span>
+        }
+      </a>
+
       <a routerLink="/perfil"
          routerLinkActive="bg-pge-rose text-white shadow-sm"
          (click)="fecharMenuEmTelaCompacta()"
@@ -340,6 +354,16 @@
                                class="w-4 h-4 accent-pge-primary rounded cursor-pointer">
                       </label>
 
+                      <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-gray-200 cursor-pointer hover:bg-gray-50">
+                        <div>
+                          <div class="font-medium text-gray-800">Novos chamados abertos</div>
+                          <div class="text-[11px] text-gray-500">Solicitações de equipamentos ou mudanças</div>
+                        </div>
+                        <input type="checkbox"
+                               [(ngModel)]="preferenciasNotificacao.notificar_novo_chamado"
+                               class="w-4 h-4 accent-pge-primary rounded cursor-pointer">
+                      </label>
+
                       <div class="pt-1">
                         <label class="block text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
                           Sumir automaticamente da lista após
@@ -419,6 +443,12 @@
                               [ngClass]="filtroNotificacoes === 'monitor' ? 'bg-purple-700 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-100'">
                         Monitores
                       </button>
+                      <button type="button"
+                              (click)="filtroNotificacoes = 'chamado'"
+                              class="px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors"
+                              [ngClass]="filtroNotificacoes === 'chamado' ? 'bg-emerald-700 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-100'">
+                        Chamados
+                      </button>
                     </div>
                   }
 
@@ -451,7 +481,9 @@
                               <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
                                     [ngClass]="item.origem === 'acesso'
                                       ? 'bg-amber-100 text-amber-900'
-                                      : 'bg-purple-100 text-purple-800'">
+                                      : item.origem === 'chamado'
+                                        ? 'bg-emerald-100 text-emerald-900'
+                                        : 'bg-purple-100 text-purple-800'">
                                 {{ item.tipo_evento }}
                               </span>
                               @if (item.setor) {
@@ -473,7 +505,9 @@
                           <div class="text-[11px] text-gray-600 mt-0.5 leading-snug">{{ item.descricao }}</div>
                           <div class="text-[10px] text-gray-400 font-mono mt-1 flex items-center justify-between">
                             <span>{{ item.ocorrido_em | date:'dd/MM/yyyy HH:mm' }}</span>
-                            <span class="text-pge-primary font-sans font-medium group-hover:underline">Abrir histórico →</span>
+                            <span class="text-pge-primary font-sans font-medium group-hover:underline">
+                              {{ item.origem === 'chamado' ? 'Abrir chamados →' : 'Abrir histórico →' }}
+                            </span>
                           </div>
                         </div>
                       }
@@ -497,11 +531,19 @@
     <!-- Toast Flutuante de Nova Notificação (Admin+, auto-oculta em X segundos) -->
     @if (ehAdminOuMaster && toastAtual) {
       <div class="fixed top-20 right-4 sm:right-6 z-50 w-80 sm:w-96 bg-white border-l-4 rounded-lg shadow-xl border border-gray-200 p-3.5 text-gray-800"
-           [ngClass]="toastAtual.origem === 'acesso' ? 'border-l-amber-500' : 'border-l-purple-600'">
+           [ngClass]="toastAtual.origem === 'acesso'
+             ? 'border-l-amber-500'
+             : toastAtual.origem === 'chamado'
+               ? 'border-l-emerald-600'
+               : 'border-l-purple-600'">
         <div class="flex items-start justify-between gap-2">
           <div class="flex items-center gap-1.5">
             <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
-                  [ngClass]="toastAtual.origem === 'acesso' ? 'bg-amber-100 text-amber-900' : 'bg-purple-100 text-purple-800'">
+                  [ngClass]="toastAtual.origem === 'acesso'
+                    ? 'bg-amber-100 text-amber-900'
+                    : toastAtual.origem === 'chamado'
+                      ? 'bg-emerald-100 text-emerald-900'
+                      : 'bg-purple-100 text-purple-800'">
               {{ toastAtual.tipo_evento }}
             </span>
             <span class="text-[10px] text-gray-400 font-mono">{{ toastAtual.ocorrido_em | date:'HH:mm' }}</span>
@@ -519,7 +561,7 @@
           <button type="button"
                   (click)="abrirNotificacao(toastAtual)"
                   class="px-2.5 py-1 rounded text-[11px] font-semibold bg-pge-primary text-white hover:bg-pge-primaryDark transition-colors">
-            Ver Histórico
+            {{ toastAtual.origem === 'chamado' ? 'Abrir Chamados' : 'Ver Histórico' }}
           </button>
         </div>
       </div>

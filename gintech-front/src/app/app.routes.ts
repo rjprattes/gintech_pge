@@ -8,6 +8,7 @@ import { adminGuard } from './guards/admin-guard';
 import { LogsComponent } from './pages/logs/logs.component';
 import { AdminComponent } from './pages/admin/admin.component';
 import { PerfilComponent } from './pages/perfil/perfil.component';
+import { ChamadosComponent } from './pages/chamados/chamados.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -20,6 +21,7 @@ export const routes: Routes = [
     children: [
       { path: 'painel', component: PainelComponent },
       { path: 'equipamentos', component: EquipamentosComponent },
+      { path: 'chamados', component: ChamadosComponent },
       { path: 'perfil', component: PerfilComponent },
       { path: '', redirectTo: 'painel', pathMatch: 'full' },
       { path: 'logs', component: LogsComponent, canActivate: [adminGuard] },
