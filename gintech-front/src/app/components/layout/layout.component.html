@@ -245,15 +245,14 @@
         </div>
       </div>
 
-      <!-- Direita: Sino de Notificações (Admin+) + Assinatura Oficial Branca -->
+      <!-- Direita: Sino de Notificações (Operadores: Chamados | Admins+: Acessos, Monitores e Chamados) + Assinatura Oficial Branca -->
       <div class="flex items-center gap-3 shrink-0">
-        @if (ehAdminOuMaster) {
-          <div class="relative">
-            <button type="button"
-                    (click)="alternarPainelNotificacoes($event)"
-                    [title]="preferenciasNotificacao.ativo ? 'Notificações de Acessos e Monitores' : 'Notificações desativadas (clique para configurar)'"
-                    class="relative p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition-colors inline-flex items-center justify-center"
-                    [ngClass]="painelNotificacoesAberto ? 'bg-white/20 text-white' : ''">
+        <div class="relative">
+          <button type="button"
+                  (click)="alternarPainelNotificacoes($event)"
+                  [title]="preferenciasNotificacao.ativo ? (ehAdminOuMaster ? 'Notificações de Chamados, Acessos e Monitores' : 'Notificações de Chamados') : 'Notificações desativadas (clique para configurar)'"
+                  class="relative p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition-colors inline-flex items-center justify-center"
+                  [ngClass]="painelNotificacoesAberto ? 'bg-white/20 text-white' : ''">
               @if (preferenciasNotificacao.ativo) {
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" class="w-5 h-5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
@@ -283,7 +282,7 @@
                 <div class="px-4 py-3 bg-pge-thead text-white flex items-center justify-between gap-2">
                   <div class="min-w-0">
                     <h3 class="text-sm font-bold leading-tight">
-                      {{ modoConfigNotificacoes ? 'Configurar Notificações' : 'Alertas do Inventário' }}
+                      {{ modoConfigNotificacoes ? 'Configurar Notificações' : (ehAdminOuMaster ? 'Alertas do Sistema' : 'Alertas de Chamados') }}
                     </h3>
                     <p class="text-[11px] text-white/75">
                       @if (!preferenciasNotificacao.ativo) {
@@ -334,25 +333,27 @@
                     <div class="space-y-2.5" [ngClass]="!preferenciasNotificacao.ativo ? 'opacity-50 pointer-events-none' : ''">
                       <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Tipos de Alerta</div>
 
-                      <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-gray-200 cursor-pointer hover:bg-gray-50">
-                        <div>
-                          <div class="font-medium text-gray-800">Novos acessos em máquinas</div>
-                          <div class="text-[11px] text-gray-500">Quando outro usuário loga além do titular</div>
-                        </div>
-                        <input type="checkbox"
-                               [(ngModel)]="preferenciasNotificacao.notificar_novo_acesso"
-                               class="w-4 h-4 accent-pge-primary rounded cursor-pointer">
-                      </label>
+                      @if (ehAdminOuMaster) {
+                        <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-gray-200 cursor-pointer hover:bg-gray-50">
+                          <div>
+                            <div class="font-medium text-gray-800">Novos acessos em máquinas</div>
+                            <div class="text-[11px] text-gray-500">Quando outro usuário loga além do titular</div>
+                          </div>
+                          <input type="checkbox"
+                                 [(ngModel)]="preferenciasNotificacao.notificar_novo_acesso"
+                                 class="w-4 h-4 accent-pge-primary rounded cursor-pointer">
+                        </label>
 
-                      <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-gray-200 cursor-pointer hover:bg-gray-50">
-                        <div>
-                          <div class="font-medium text-gray-800">Alterações de monitores</div>
-                          <div class="text-[11px] text-gray-500">Troca, mudança de ordem, conexão ou remoção</div>
-                        </div>
-                        <input type="checkbox"
-                               [(ngModel)]="preferenciasNotificacao.notificar_troca_monitor"
-                               class="w-4 h-4 accent-pge-primary rounded cursor-pointer">
-                      </label>
+                        <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-gray-200 cursor-pointer hover:bg-gray-50">
+                          <div>
+                            <div class="font-medium text-gray-800">Alterações de monitores</div>
+                            <div class="text-[11px] text-gray-500">Troca, mudança de ordem, conexão ou remoção</div>
+                          </div>
+                          <input type="checkbox"
+                                 [(ngModel)]="preferenciasNotificacao.notificar_troca_monitor"
+                                 class="w-4 h-4 accent-pge-primary rounded cursor-pointer">
+                        </label>
+                      }
 
                       <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-gray-200 cursor-pointer hover:bg-gray-50">
                         <div>
@@ -423,7 +424,7 @@
                   </div>
                 } @else {
                   <!-- LISTA DE NOTIFICAÇÕES -->
-                  @if (preferenciasNotificacao.ativo) {
+                  @if (preferenciasNotificacao.ativo && ehAdminOuMaster) {
                     <div class="px-3 py-2 bg-gray-50 border-b border-gray-200 flex items-center gap-1.5">
                       <button type="button"
                               (click)="filtroNotificacoes = 'todas'"
@@ -519,7 +520,6 @@
           </div>
 
           <div class="hidden md:block h-7 w-px bg-white/20"></div>
-        }
 
         <!-- Assinatura Oficial Branca (padrão Intranet PGE) -->
         <div class="hidden md:block shrink-0">
@@ -528,8 +528,8 @@
       </div>
     </header>
 
-    <!-- Toast Flutuante de Nova Notificação (Admin+, auto-oculta em X segundos) -->
-    @if (ehAdminOuMaster && toastAtual) {
+    <!-- Toast Flutuante de Nova Notificação (auto-oculta em X segundos) -->
+    @if (toastAtual) {
       <div class="fixed top-20 right-4 sm:right-6 z-50 w-80 sm:w-96 bg-white border-l-4 rounded-lg shadow-xl border border-gray-200 p-3.5 text-gray-800"
            [ngClass]="toastAtual.origem === 'acesso'
              ? 'border-l-amber-500'

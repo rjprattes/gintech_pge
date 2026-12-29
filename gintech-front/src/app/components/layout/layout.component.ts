@@ -91,15 +91,13 @@ export class LayoutComponent implements OnInit, OnDestroy {
     this.telaCompacta = window.innerWidth < this.BREAKPOINT_MENU;
     this.menuAberto = !this.telaCompacta;
 
-    if (this.ehAdminOuMaster) {
-      this.carregarNotificacoes(false);
-      // Verificação periódica silenciosa a cada 60 segundos
-      this.intervaloNotificacoes = setInterval(() => {
-        if (!document.hidden && this.preferenciasNotificacao.ativo) {
-          this.carregarNotificacoes(true);
-        }
-      }, 60000);
-    }
+    // Carrega notificações (Operadores recebem Chamados; Admins+ recebem Acessos, Monitores e Chamados)
+    this.carregarNotificacoes(false);
+    this.intervaloNotificacoes = setInterval(() => {
+      if (!document.hidden && this.preferenciasNotificacao.ativo) {
+        this.carregarNotificacoes(true);
+      }
+    }, 60000);
   }
 
   ngOnDestroy() {
@@ -131,7 +129,6 @@ export class LayoutComponent implements OnInit, OnDestroy {
   // --- CENTRAL DE NOTIFICAÇÕES (ADMIN+) ---
 
   carregarNotificacoes(silencioso: boolean = false) {
-    if (!this.ehAdminOuMaster) return;
     if (!silencioso) {
       this.carregandoNotificacoes = true;
     }

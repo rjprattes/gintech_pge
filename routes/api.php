@@ -40,6 +40,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/chamados', [ChamadoController::class, 'store']);
     Route::patch('/chamados/{id}/status', [ChamadoController::class, 'atualizarStatus']);
 
+    // Central de Notificações (Operadores recebem Chamados; Admins+ recebem Acessos, Monitores e Chamados)
+    Route::get('/notificacoes', [NotificacaoController::class, 'index']);
+    Route::patch('/notificacoes/preferencias', [NotificacaoController::class, 'atualizarPreferencias']);
+    Route::post('/notificacoes/marcar-lida', [NotificacaoController::class, 'marcarLida']);
+    Route::post('/notificacoes/marcar-todas-lidas', [NotificacaoController::class, 'marcarTodasLidas']);
+
     // Rotas exclusivas de Admin (cadastro de equipamentos, exclusão, restauração, logs e painel de administração)
     Route::middleware('admin')->group(function () {
         Route::post('/equipamentos', [EquipamentoController::class, 'store']);
@@ -59,11 +65,5 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/admin/atividades', [AdminController::class, 'atividades']);
         Route::get('/admin/uptime', [AdminController::class, 'uptime']);
         Route::post('/admin/uptime/{id}/verificar-atividade', [AdminController::class, 'verificarAtividade']);
-
-        // Central de Notificações (exclusivo Admin e Master)
-        Route::get('/notificacoes', [NotificacaoController::class, 'index']);
-        Route::patch('/notificacoes/preferencias', [NotificacaoController::class, 'atualizarPreferencias']);
-        Route::post('/notificacoes/marcar-lida', [NotificacaoController::class, 'marcarLida']);
-        Route::post('/notificacoes/marcar-todas-lidas', [NotificacaoController::class, 'marcarTodasLidas']);
     });
 });

@@ -17,6 +17,7 @@ class NotificacaoController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $ehAdminOuMaster = $user->isAdminOuSuperior();
         $pref = $this->obterPreferencias($user->id);
 
         if (!$pref->ativo) {
@@ -31,7 +32,7 @@ class NotificacaoController extends Controller
             ? now()->subHours((int) $pref->expirar_apos_horas)
             : null;
 
-        // Mapa de leituras/dispensas deste Admin
+        // Mapa de leituras/dispensas deste usuário
         $leituras = NotificacaoLeitura::where('funcionario_id', $user->id)->get();
         $mapaLeituras = [];
         foreach ($leituras as $l) {
@@ -40,8 +41,8 @@ class NotificacaoController extends Controller
 
         $itens = [];
 
-        // 1. Novos Acessos (usuário diferente do principal)
-        if ($pref->notificar_novo_acesso) {
+        // 1. Novos Acessos (exclusivo Admin e Master)
+        if ($ehAdminOuMaster && $pref->notificar_novo_acesso) {
             $queryAcessos = EquipamentoAcessoLog::with('equipamento:id,hostname,nome,setor')
                 ->where('tipo_evento', 'Novo Acesso')
                 ->whereHas('equipamento');
@@ -88,8 +89,8 @@ class NotificacaoController extends Controller
             }
         }
 
-        // 2. Alterações / Movimentações de Monitores
-        if ($pref->notificar_troca_monitor) {
+        // 2. Alterações / Movimentações de Monitores (exclusivo Admin e Master)
+        if ($ehAdminOuMaster && $pref->notificar_troca_monitor) {
             $queryMonitores = EquipamentoMonitorLog::with('equipamento:id,hostname,nome,setor')
                 ->whereHas('equipamento');
 
@@ -230,6 +231,10 @@ class NotificacaoController extends Controller
             'referencia_id' => 'required|integer|min:1',
             'dispensar'     => 'sometimes|boolean',
         ]);
+
+        if (!$request->user()->isAdminOuSuperior() && $dados['origem'] !== 'chamado') {
+            return response()->json(['message' => 'Acesso negado para este tipo de notificação.'], 403);
+        }
 
         $dispensar = (bool) ($dados['dispensar'] ?? false);
 
