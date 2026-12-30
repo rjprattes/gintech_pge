@@ -310,12 +310,11 @@ class ChamadoController extends Controller
                 ->implode(', ');
 
             LogAtividade::create([
-                'funcionario_id' => $request->user()->id,
-                'acao'           => 'Abertura de Chamado',
-                'detalhes'       => "Chamado {$protocolo} ({$chamado->tipo_solicitacao}) aberto para {$chamado->solicitante_nome}"
+                'funcionario_ti_id' => $request->user()->id,
+                'tipo_acao'         => 'Abertura de Chamado',
+                'detalhes'          => "Chamado {$protocolo} ({$chamado->tipo_solicitacao}) aberto para {$chamado->solicitante_nome}"
                     . ($chamado->setor_origem ? " ({$chamado->setor_origem})" : '')
                     . " — Itens: {$resumoItens}.",
-                'ip'             => $request->ip(),
             ]);
 
             DB::commit();
@@ -376,11 +375,10 @@ class ChamadoController extends Controller
             $chamado->update($payload);
 
             LogAtividade::create([
-                'funcionario_id' => $request->user()->id,
-                'acao'           => 'Atualização de Chamado',
-                'detalhes'       => "Chamado {$chamado->numero_protocolo}: status alterado de {$statusAnterior} para {$novoStatus}"
+                'funcionario_ti_id' => $request->user()->id,
+                'tipo_acao'         => 'Atualização de Chamado',
+                'detalhes'          => "Chamado {$chamado->numero_protocolo}: status alterado de {$statusAnterior} para {$novoStatus}"
                     . (!empty($payload['observacao_resolucao']) ? " — Obs.: {$payload['observacao_resolucao']}" : '.'),
-                'ip'             => $request->ip(),
             ]);
 
             DB::commit();

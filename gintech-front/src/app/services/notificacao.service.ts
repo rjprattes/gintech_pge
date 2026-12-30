@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 
 export interface NotificacaoPreferencias {
   ativo: boolean;
@@ -33,6 +33,12 @@ export interface NotificacaoItem {
 export class NotificacaoService {
   private http = inject(HttpClient);
   private apiUrl = 'http://10.182.104.21:8000/api/notificacoes';
+  private atualizacaoSubject = new Subject<void>();
+  readonly aoSolicitarAtualizacao$ = this.atualizacaoSubject.asObservable();
+
+  solicitarAtualizacao() {
+    this.atualizacaoSubject.next();
+  }
 
   listar(): Observable<{
     total_nao_lidas: number;

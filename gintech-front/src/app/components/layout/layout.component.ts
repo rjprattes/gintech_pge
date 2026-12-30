@@ -2,6 +2,7 @@ import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/cor
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { AssinaturaInstitucionalComponent } from '../assinatura-institucional/assinatura-institucional.component';
 import {
   NotificacaoItem,
@@ -20,6 +21,7 @@ export class LayoutComponent implements OnInit, OnDestroy {
   private notificacaoService = inject(NotificacaoService);
   private readonly BREAKPOINT_MENU = 1024;
   private intervaloNotificacoes: ReturnType<typeof setInterval> | null = null;
+  private subAtualizacaoNotificacoes: Subscription | null = null;
   private timerToast: ReturnType<typeof setTimeout> | null = null;
   private chavesJaVistas = new Set<string>();
   private primeiraCargaNotificacoes = true;
@@ -91,21 +93,36 @@ export class LayoutComponent implements OnInit, OnDestroy {
     this.telaCompacta = window.innerWidth < this.BREAKPOINT_MENU;
     this.menuAberto = !this.telaCompacta;
 
-    // Carrega notificações (Operadores recebem Chamados; Admins+ recebem Acessos, Monitores e Chamados)
+    // Carrega notificações e atualiza silenciosamente a cada 20 segundos
     this.carregarNotificacoes(false);
+    this.subAtualizacaoNotificacoes = this.notificacaoService.aoSolicitarAtualizacao$.subscribe(() => {
+      if (this.preferenciasNotificacao.ativo) {
+        this.carregarNotificacoes(true);
+      }
+    });
     this.intervaloNotificacoes = setInterval(() => {
       if (!document.hidden && this.preferenciasNotificacao.ativo) {
         this.carregarNotificacoes(true);
       }
-    }, 60000);
+    }, 20000);
   }
 
   ngOnDestroy() {
     if (this.intervaloNotificacoes) {
       clearInterval(this.intervaloNotificacoes);
     }
+    if (this.subAtualizacaoNotificacoes) {
+      this.subAtualizacaoNotificacoes.unsubscribe();
+    }
     if (this.timerToast) {
       clearTimeout(this.timerToast);
+    }
+  }
+
+  @HostListener('window:focus')
+  onWindowFocus() {
+    if (!document.hidden && this.preferenciasNotificacao.ativo) {
+      this.carregarNotificacoes(true);
     }
   }
 

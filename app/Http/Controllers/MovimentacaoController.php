@@ -544,10 +544,9 @@ class MovimentacaoController extends Controller
 
             $idMaquina = $equipamento->hostname ?: $equipamento->nome;
             LogAtividade::create([
-                'funcionario_id' => $request->user()?->id,
-                'acao'           => 'Troca de Usuário Principal',
-                'detalhes'       => "Máquina {$idMaquina}: usuário principal alterado de {$anteriorRotulo} para {$novoRotulo}.",
-                'ip'             => $request->ip(),
+                'funcionario_ti_id' => $request->user()?->id,
+                'tipo_acao'         => 'Troca de Usuário Principal',
+                'detalhes'          => "Máquina {$idMaquina}: usuário principal alterado de {$anteriorRotulo} para {$novoRotulo}.",
             ]);
 
             DB::commit();

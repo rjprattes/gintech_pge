@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -6,6 +6,7 @@ import {
   ItemSolicitadoChamado,
   SolicitanteChamadoOpcao
 } from '../../services/chamado.service';
+import { NotificacaoService } from '../../services/notificacao.service';
 
 @Component({
   selector: 'app-chamados',
@@ -13,8 +14,10 @@ import {
   imports: [CommonModule, FormsModule],
   templateUrl: './chamados.component.html'
 })
-export class ChamadosComponent implements OnInit {
+export class ChamadosComponent implements OnInit, OnDestroy {
   private chamadoService = inject(ChamadoService);
+  private notificacaoService = inject(NotificacaoService);
+  private intervaloAtualizacao: ReturnType<typeof setInterval> | null = null;
 
   carregando = false;
   chamados: any[] = [];
@@ -85,6 +88,26 @@ export class ChamadosComponent implements OnInit {
   ngOnInit() {
     this.carregarOpcoes();
     this.carregarChamados();
+
+    // Atualização automática silenciosa a cada 20s (pausa enquanto algum modal estiver aberto ou aba oculta)
+    this.intervaloAtualizacao = setInterval(() => {
+      if (!document.hidden && !this.mostrarModalNovo && !this.mostrarModalDetalhes) {
+        this.carregarChamados(true);
+      }
+    }, 20000);
+  }
+
+  ngOnDestroy() {
+    if (this.intervaloAtualizacao) {
+      clearInterval(this.intervaloAtualizacao);
+    }
+  }
+
+  @HostListener('window:focus')
+  onWindowFocus() {
+    if (!document.hidden && !this.mostrarModalNovo && !this.mostrarModalDetalhes) {
+      this.carregarChamados(true);
+    }
   }
 
   private criarFormVazio() {
@@ -115,8 +138,10 @@ export class ChamadosComponent implements OnInit {
     });
   }
 
-  carregarChamados() {
-    this.carregando = true;
+  carregarChamados(silencioso: boolean = false) {
+    if (!silencioso) {
+      this.carregando = true;
+    }
     this.chamadoService.listar(this.paginaAtual, this.itensPorPagina, this.filtros).subscribe({
       next: (res) => {
         const pag = res.paginacao;
@@ -278,6 +303,7 @@ export class ChamadosComponent implements OnInit {
         this.fecharModalNovo();
         this.carregarChamados();
         this.carregarOpcoes();
+        this.notificacaoService.solicitarAtualizacao();
         this.exibirSucesso(res.message || 'Chamado registrado com sucesso!');
       },
       error: (err) => {
@@ -322,6 +348,7 @@ export class ChamadosComponent implements OnInit {
           this.observacaoResolucao = res.chamado.observacao_resolucao || '';
         }
         this.carregarChamados();
+        this.notificacaoService.solicitarAtualizacao();
         this.exibirSucesso(res.message || 'Status do chamado atualizado!');
       },
       error: (err) => {

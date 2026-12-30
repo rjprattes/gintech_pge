@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { EquipamentoService } from '../../services/equipamento.service';
 import { CommonModule } from '@angular/common';
 
@@ -10,7 +10,8 @@ type CategoriaAuditoria = 'todos' | 'equipamentos' | 'sistema';
   standalone: true,
   imports: [CommonModule],
 })
-export class LogsComponent implements OnInit {
+export class LogsComponent implements OnInit, OnDestroy {
+  private intervaloAtualizacao: ReturnType<typeof setInterval> | null = null;
   logs: any[] = [];
   categoriaAtual: CategoriaAuditoria = 'todos';
   totais = { todos: 0, equipamentos: 0, sistema: 0 };
@@ -25,6 +26,25 @@ export class LogsComponent implements OnInit {
 
   ngOnInit() {
     this.carregarLogs();
+
+    this.intervaloAtualizacao = setInterval(() => {
+      if (!document.hidden && this.restaurandoId === null) {
+        this.carregarLogs(true);
+      }
+    }, 20000);
+  }
+
+  ngOnDestroy() {
+    if (this.intervaloAtualizacao) {
+      clearInterval(this.intervaloAtualizacao);
+    }
+  }
+
+  @HostListener('window:focus')
+  onWindowFocus() {
+    if (!document.hidden && this.restaurandoId === null) {
+      this.carregarLogs(true);
+    }
   }
 
   selecionarCategoria(categoria: CategoriaAuditoria) {
@@ -36,8 +56,10 @@ export class LogsComponent implements OnInit {
     this.carregarLogs();
   }
 
-  carregarLogs() {
-    this.carregando = true;
+  carregarLogs(silencioso: boolean = false) {
+    if (!silencioso) {
+      this.carregando = true;
+    }
     this.equipamentoService.listarLogs(this.paginaAtual, this.categoriaAtual).subscribe({
       next: (resposta) => {
         this.logs = resposta.data || [];

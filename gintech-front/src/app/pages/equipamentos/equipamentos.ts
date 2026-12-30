@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,10 +19,11 @@ interface SolicitanteDetalhado {
   imports: [CommonModule, FormsModule],
   templateUrl: './equipamentos.html'
 })
-export class EquipamentosComponent implements OnInit {
+export class EquipamentosComponent implements OnInit, OnDestroy {
   private equipamentoService = inject(EquipamentoService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private intervaloAtualizacao: ReturnType<typeof setInterval> | null = null;
 
   equipamentos: any[] = [];
   totalAtivos = 0;
@@ -262,6 +263,43 @@ export class EquipamentosComponent implements OnInit {
         });
       }
     });
+
+    // Atualização automática silenciosa a cada 20s (pausa enquanto modais ou menus estiverem abertos)
+    this.intervaloAtualizacao = setInterval(() => {
+      if (this.podeAtualizarSilenciosamente()) {
+        if (this.abaCategoria === 'monitores_desktops') {
+          this.carregarMonitoresDesktops(true);
+        } else {
+          this.carregarDados();
+        }
+      }
+    }, 20000);
+  }
+
+  ngOnDestroy() {
+    if (this.intervaloAtualizacao) {
+      clearInterval(this.intervaloAtualizacao);
+    }
+  }
+
+  private podeAtualizarSilenciosamente(): boolean {
+    return !document.hidden
+      && !this.mostrarModal
+      && !this.mostrarModalMovimentacao
+      && !this.mostrarModalDetalhes
+      && !this.mostrarModalHistorico
+      && !this.menuAbertoItem;
+  }
+
+  @HostListener('window:focus')
+  onWindowFocus() {
+    if (this.podeAtualizarSilenciosamente()) {
+      if (this.abaCategoria === 'monitores_desktops') {
+        this.carregarMonitoresDesktops(true);
+      } else {
+        this.carregarDados();
+      }
+    }
   }
 
   alternarPainelResumo() {
@@ -314,8 +352,10 @@ export class EquipamentosComponent implements OnInit {
     }
   }
 
-  carregarMonitoresDesktops() {
-    this.carregandoMonitores = true;
+  carregarMonitoresDesktops(silencioso: boolean = false) {
+    if (!silencioso) {
+      this.carregandoMonitores = true;
+    }
     this.equipamentoService
       .listarMonitoresDesktops(this.paginaMonitores, this.itensPorPaginaMonitores, this.filtrosMonitores)
       .subscribe({

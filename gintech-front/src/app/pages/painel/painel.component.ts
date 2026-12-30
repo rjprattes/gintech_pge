@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { EquipamentoService } from '../../services/equipamento.service';
@@ -9,9 +9,10 @@ import { EquipamentoService } from '../../services/equipamento.service';
   imports: [CommonModule, RouterModule],
   templateUrl: './painel.component.html'
 })
-export class PainelComponent implements OnInit {
+export class PainelComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private equipamentoService = inject(EquipamentoService);
+  private intervaloAtualizacao: ReturnType<typeof setInterval> | null = null;
 
   funcionario: any = null;
   nivelAcesso = 'operador';
@@ -39,10 +40,31 @@ export class PainelComponent implements OnInit {
     }
 
     this.carregarDashboard();
+
+    this.intervaloAtualizacao = setInterval(() => {
+      if (!document.hidden) {
+        this.carregarDashboard(true);
+      }
+    }, 20000);
   }
 
-  carregarDashboard() {
-    this.carregando = true;
+  ngOnDestroy() {
+    if (this.intervaloAtualizacao) {
+      clearInterval(this.intervaloAtualizacao);
+    }
+  }
+
+  @HostListener('window:focus')
+  onWindowFocus() {
+    if (!document.hidden) {
+      this.carregarDashboard(true);
+    }
+  }
+
+  carregarDashboard(silencioso: boolean = false) {
+    if (!silencioso) {
+      this.carregando = true;
+    }
     this.erroCarregamento = '';
 
     this.equipamentoService.obterDashboard().subscribe({
